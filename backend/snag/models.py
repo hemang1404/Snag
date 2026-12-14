@@ -196,6 +196,30 @@ class Budget(BaseModel):
     wall_seconds: float = 0.0
 
 
+class AgentEvent(BaseModel):
+    step: int
+    kind: Literal["thinking", "text", "tool_call", "tool_result", "notice"]
+    tool: str | None = None
+    content: str
+    is_error: bool = False
+
+
+class AgentRun(BaseModel):
+    """What the investigator did. status: skipped | running | finished | stopped."""
+
+    status: Literal["skipped", "running", "finished", "stopped"] = "skipped"
+    reason: str | None = None  # why it was skipped or stopped
+    model: str | None = None
+    steps: int = 0
+    tokens: int = 0
+    cost_usd: float = 0.0
+    inputs_added: int = 0
+    alternatives_proposed: int = 0
+    differences_found: int = 0
+    summary: str | None = None
+    events: list[AgentEvent] = []
+
+
 class Report(BaseModel):
     verdict: VerdictKind
     reason_codes: list[str] = []
@@ -226,5 +250,6 @@ class CheckState(BaseModel):
     ledger: list[LedgerEntry] = []
     tests: list[GeneratedTest] = []
     fatal: str | None = None
+    agent: AgentRun = AgentRun()
     budget: Budget = Budget()
     report: Report | None = None
