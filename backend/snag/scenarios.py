@@ -36,6 +36,16 @@ class Scenario:
         d = self.dir / "reference"
         return d if d.is_dir() and any(d.rglob("*.py")) else None
 
+    def expected_verdict(self, agent_ran: bool) -> str | None:
+        if not agent_ran and "verdict_without_agent" in self.expected:
+            return self.expected["verdict_without_agent"]
+        return self.expected.get("verdict")
+
+    @property
+    def agent_script(self) -> Path | None:
+        f = self.dir / "agent_script.yaml"
+        return f if f.is_file() else None
+
     def diff(self) -> str:
         return build_diff(self.repo_dir, self.dir / "after", self.deleted)
 

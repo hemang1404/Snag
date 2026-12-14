@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -50,6 +51,24 @@ def printer(verbose: bool):
         elif kind == "test_verified":
             status = "kept" if p["kept"] else f"dropped ({p['drop_reason']})"
             print(f"   test {p['name']}: passes on {p['passes_on']}, fails on {p['fails_on']} -> {status}")
+        elif kind == "agent_started":
+            print(f"   agent: {p['model']} (up to {p['max_steps']} steps, ${p['max_cost_usd']:.2f})")
+        elif kind == "agent_skipped":
+            print(f"   agent skipped: {p['reason']}")
+        elif kind == "agent":
+            text = p["content"].replace("\n", " ")
+            if p["kind"] == "tool_call":
+                print(f"   [{p['step']}] -> {p['tool']} {text[:150]}")
+            elif p["kind"] == "tool_result" and (verbose or p["is_error"]):
+                print(f"   [{p['step']}] <- {'ERROR ' if p['is_error'] else ''}{text[:200]}")
+            elif p["kind"] in ("text", "notice") or (p["kind"] == "thinking" and verbose):
+                print(f"   [{p['step']}] {p['kind']}: {text[:300]}")
+        elif kind == "agent_finished":
+            print(f"   agent {p['status']}{': ' + p['reason'] if p.get('reason') else ''} - {p['steps']} step(s), "
+                  f"{p['inputs_added']} input(s), {p['alternatives_proposed']} alternative(s), "
+                  f"{p['differences_found']} new difference(s), ${p['cost_usd']:.3f}")
+            if p.get("summary"):
+                print(f"   agent summary: {p['summary']}")
         elif kind in ("fatal", "error", "note", "cancelled"):
             print(f"   {kind.upper()}: {p.get('reason') or p.get('message') or p.get('text') or ''}")
     return emit
@@ -57,6 +76,8 @@ def printer(verbose: bool):
 
 def cmd_check(ns) -> int:
     sc = scenarios.load(ns.scenario)
+    if ns.agent:
+        os.environ["SNAG_AGENT"] = ns.agent
     human = {"sim": lambda: SimulatedHuman(sc.reference_dir, sc.sim_ack), "ask": TerminalHuman,
              "accept": AcceptChangeHuman, "none": NoHuman}[ns.human]()
     print(f"Scenario {sc.id}: {sc.title}\nTask ({sc.task_type}): {sc.task}")
@@ -73,7 +94,7 @@ def cmd_check(ns) -> int:
               f"option 2 [{q.option_2_side}] {describe(q.option_2)}")
     if ns.json:
         Path(ns.json).write_text(state.model_dump_json(indent=2), encoding="utf-8")
-    expected = sc.expected.get("verdict")
+    expected = sc.expected_verdict(agent_ran=state.agent.status != "skipped")
     if expected:
         print(f"  expected verdict: {expected} -> {'MATCH' if expected == rep.verdict else 'MISMATCH'}")
     return 0
@@ -90,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--human", choices=["sim", "ask", "accept", "none"], default="sim")
     c.add_argument("--sandbox", choices=["local", "docker"], default=None)
     c.add_argument("--json", help="write the full check state to this file")
+    c.add_argument("--agent", choices=["auto", "on", "off", "replay"], default=None,
+                   help="investigator agent: auto (on when an API key is set), on, off, or replay a recorded run")
     c.add_argument("-v", "--verbose", action="store_true")
     d = sub.add_parser("diff")
     d.add_argument("scenario")
