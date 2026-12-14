@@ -1,0 +1,24 @@
+[project]
+name = "snag"
+version = "0.1.0"
+description = "Snag catches what your tests let through: an acceptance check for coding-agent changes."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "pydantic>=2.8",
+  "pyyaml>=6.0",
+  "pytest>=8.2",
+  "hypothesis>=6.100",
+]
+
+[project.scripts]
+snag = "snag.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["snag"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
