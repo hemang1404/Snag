@@ -63,3 +63,29 @@ graph: `start_check` runs until the human interrupt, `finish_check` resumes from
   didn't parse and the tool returned an error result. Caught because the expected verdict didn't
   match; fixed by writing the replacement as a quoted string. Same lesson as bug #2: exact text
   handling at boundaries (here YAML, there `splitlines`) is where generated code goes wrong.
+
+## 2026-12-15: HTTP API, live events and MCP server
+
+Added `backend/snag/api/`: a SQLite store, a check manager, the FastAPI app and the MCP server.
+
+### Decisions
+
+- **Worker threads, not asyncio tasks, for the pipeline.** It blocks on subprocesses (pytest,
+  the driver, Docker), so each check runs in a bounded thread pool (`SNAG_MAX_CONCURRENT`); extra
+  checks queue. Events from the worker are numbered, written to SQLite, and wake SSE subscribers on
+  the event loop with `call_soon_threadsafe`.
+- **The event log is the source of truth for the UI.** SSE replays from `Last-Event-ID`, so a
+  dropped connection or a page reload loses nothing. Finished checks are served from the database
+  after a restart; checks that were mid-run when the server stopped are marked FAILED, because
+  their sandbox and graph checkpoint lived in that process.
+- **Cancel is cooperative.** A flag every stage and agent step checks; with Docker the container is
+  also removed so a long test run stops at once. An agent model call already in flight finishes
+  first.
+- **MCP over streamable HTTP in the API process,** so a check an agent starts appears in the web UI
+  and shares the limits and database. Stateless, JSON responses. Tested with the official MCP client
+  against a real Uvicorn server.
+- **No answer or approve tool over MCP, and no test patch before a person approves.** An agent
+  can't sign off on its own work.
+- **Public mode** allows only bundled scenarios when the sandbox is the unisolated local one (a
+  custom diff is arbitrary code), limits checks per client per hour, and skips the agent once the
+  day's model spend reaches `DAILY_SPEND_CAP_USD`.
