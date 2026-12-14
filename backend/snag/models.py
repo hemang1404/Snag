@@ -220,6 +220,14 @@ class AgentRun(BaseModel):
     events: list[AgentEvent] = []
 
 
+class Approval(BaseModel):
+    """A person approved exporting the generated tests (the consequential action)."""
+
+    actor: str
+    at: datetime = Field(default_factory=now)
+    patch_hash: str
+
+
 class Report(BaseModel):
     verdict: VerdictKind
     reason_codes: list[str] = []
@@ -251,5 +259,6 @@ class CheckState(BaseModel):
     tests: list[GeneratedTest] = []
     fatal: str | None = None
     agent: AgentRun = AgentRun()
+    approval: Approval | None = None
     budget: Budget = Budget()
     report: Report | None = None

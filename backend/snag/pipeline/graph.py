@@ -66,6 +66,10 @@ def _node(name: str, fn: Callable[[stages.Ctx], None]):
                 ctx.state.status = CheckStatus.CANCELLED
                 ctx.emit("cancelled", {})
             except Exception as e:  # noqa: BLE001
+                if ctx.is_cancelled():  # e.g. the sandbox was torn down under a running command
+                    ctx.state.status = CheckStatus.CANCELLED
+                    ctx.emit("cancelled", {})
+                    return {}
                 ctx.state.status = CheckStatus.FAILED
                 ctx.state.fatal = f"INTERNAL_ERROR:{type(e).__name__}"
                 ctx.emit("error", {"message": str(e), "trace": traceback.format_exc()[-2000:]})

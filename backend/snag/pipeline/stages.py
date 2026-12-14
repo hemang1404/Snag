@@ -47,6 +47,7 @@ class Config:
     agent_max_steps: int = 20
     agent_max_cost_usd: float = 1.00
     agent_max_seconds: float = 300.0
+    agent_disabled_reason: str | None = None  # e.g. the server's daily spend cap was reached
 
 
 @dataclass

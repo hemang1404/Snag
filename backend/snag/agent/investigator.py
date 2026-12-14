@@ -49,6 +49,8 @@ def explore(ctx: stages.Ctx, llm: LLM | None = None, limits: Limits | None = Non
     limits = limits or Limits(max_steps=c.agent_max_steps, max_cost_usd=c.agent_max_cost_usd,
                               max_seconds=c.agent_max_seconds)
 
+    if c.agent_disabled_reason:
+        return _skip(ctx, run, c.agent_disabled_reason)
     if not any(f.supported for f in s.functions):
         return _skip(ctx, run, "no changed function Snag can run")
     if llm is None:
