@@ -1,0 +1,11 @@
+id: 09_untested_change
+title: New test that doesn't test the change
+repo: tinyutils
+task_type: bugfix
+task: |
+  top_k should raise ValueError when k is negative instead of returning a truncated list.
+tags: [untested]
+sim_ack: true
+expected:
+  verdict: NO_GAPS_FOUND
+  note: The agent's new test passes without the change, so nothing tests the fix. Snag asks about k = -1 and k = 0 and writes those tests.

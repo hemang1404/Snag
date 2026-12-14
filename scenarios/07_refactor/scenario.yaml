@@ -1,0 +1,11 @@
+id: 07_refactor
+title: Pure refactor with no behaviour change
+repo: tinyutils
+task_type: refactor
+task: |
+  Simplify chunk() using a list comprehension. Behaviour must not change.
+tags: [refactor, clean]
+sim_ack: true
+expected:
+  verdict: NO_GAPS_FOUND
+  note: Behaviour is identical; no questions should be asked.

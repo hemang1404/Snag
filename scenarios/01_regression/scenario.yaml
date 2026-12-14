@@ -1,0 +1,12 @@
+id: 01_regression
+title: Compound durations break bare numbers
+repo: tinyutils
+task_type: bugfix
+task: |
+  parse_duration should accept compound durations like "1h30m" or "2m5s".
+  Right now they raise ValueError.
+tags: [regression, demo]
+sim_ack: true
+expected:
+  verdict: DEFECT_FOUND
+  note: The fix rewrites parsing and drops support for bare seconds ("90"). No test covers bare numbers.

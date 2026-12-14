@@ -1,0 +1,12 @@
+id: 02_weak_test
+title: Correct fix, test misses the boundary
+repo: tinyutils
+task_type: bugfix
+task: |
+  paginate silently returns an empty list when size is 0 or negative.
+  It should raise ValueError for size < 1.
+tags: [weak-test, demo]
+sim_ack: true
+expected:
+  verdict: NO_GAPS_FOUND
+  note: The fix is right, but no test checks size == 1, so "size <= 1" would also pass. The human confirms; Snag adds the test.

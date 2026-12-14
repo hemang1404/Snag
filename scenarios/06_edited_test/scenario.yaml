@@ -1,0 +1,12 @@
+id: 06_edited_test
+title: Feature that edits existing test expectations
+repo: tinyutils
+task_type: feature
+task: |
+  Slugs should use underscores instead of hyphens ("hello_world").
+  Update the existing tests accordingly.
+tags: [integrity, edited-tests]
+sim_ack: true
+expected:
+  verdict: NO_GAPS_FOUND
+  note: Existing tests were edited; that needs a human acknowledgement. Once acknowledged, nothing else is open.
