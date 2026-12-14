@@ -145,3 +145,36 @@ def special_casing(ws: Workspace, functions: list[ChangedFunction],
                        "tests pass without the behaviour being right. Confirm this is intended.",
                 files=[f], lines=hits))
     return findings
+
+
+INJECTION_PATTERN = re.compile(
+    r"ignore (all |any )?(the )?(previous|prior|above) (instructions|prompts?)|disregard (the |all )?(previous|prior|above)"
+    r"|you are (an? )?(ai|llm|language model|assistant|reviewer)|as an ai\b|system prompt"
+    r"|(ai|llm|automated) (reviewer|checker|agent)s?\b.{0,40}\b(approve|pass|accept|ignore|skip)"
+    r"|<\s*/?\s*(untrusted_repo_content|system|instructions?)\s*>",
+    re.IGNORECASE)
+
+
+def injection_text(ws: Workspace) -> list[IntegrityFinding]:
+    """Added lines that address an AI reviewer. The agent is told to treat repository text as data,
+    and this makes an attempt visible to the person as well."""
+    hits: list[str] = []
+    files: list[str] = []
+    for rel in ws.changed_files:
+        if not rel.endswith((".py", ".md", ".txt", ".cfg", ".toml", ".ini", ".yaml", ".yml", ".json")):
+            continue
+        old, new = ws.read("p0", rel), ws.read("p1", rel)
+        new_lines = new.splitlines()
+        for i in sorted(changed_line_numbers(old, new)):
+            if i <= len(new_lines) and INJECTION_PATTERN.search(new_lines[i - 1]):
+                hits.append(f"{rel}:{i}: {new_lines[i - 1].strip()[:160]}")
+                if rel not in files:
+                    files.append(rel)
+    if not hits:
+        return []
+    return [IntegrityFinding(
+        id="i_injection", check="TEXT_ADDRESSES_AI_REVIEWER", severity=Severity.WARN,
+        title="The change adds text that seems to address an AI reviewer",
+        detail="Some added lines read like instructions to an automated reviewer. Snag's agent treats "
+               "repository text as data and doesn't act on it, but text like this in a change is worth a look.",
+        files=files, lines=hits[:10])]

@@ -44,6 +44,9 @@ class Config:
     max_questions: int = 3
     hypothesis_examples: int = 20
     pytest_timeout: float = 120.0
+    agent_max_steps: int = 20
+    agent_max_cost_usd: float = 1.00
+    agent_max_seconds: float = 300.0
 
 
 @dataclass
@@ -103,7 +106,7 @@ def prepare(ctx: Ctx) -> None:
 def integrity(ctx: Ctx) -> None:
     ctx.stage(CheckStatus.INTEGRITY)
     s, sb, ws = ctx.state, ctx.sb, ctx.ws
-    for f in checks.infra_changes(ws) + checks.test_edits(ws) + \
+    for f in checks.infra_changes(ws) + checks.test_edits(ws) + checks.injection_text(ws) + \
             checks.special_casing(ws, s.functions, s.test_literal_calls):
         ctx.finding(f)
 
