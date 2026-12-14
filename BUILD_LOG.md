@@ -89,3 +89,32 @@ Added `backend/snag/api/`: a SQLite store, a check manager, the FastAPI app and 
 - **Public mode** allows only bundled scenarios when the sandbox is the unisolated local one (a
   custom diff is arbitrary code), limits checks per client per hour, and skips the agent once the
   day's model spend reaches `DAILY_SPEND_CAP_USD`.
+
+## 2026-12-15: web UI
+
+Added `frontend/`: Next.js 16 (App Router, Cache Components), TypeScript, Tailwind.
+
+### Decisions
+
+- **The browser talks to the API directly,** including the event stream. No Next.js server code, so
+  the UI can be deployed as a static-shell app and the API keeps a single CORS origin list.
+- **The event stream drives everything.** The page appends events as they arrive and refetches the
+  projected state after the ones that change it (status, finding, question, verdict...). Reloading a
+  page mid-check replays the log; a dropped connection resumes from `Last-Event-ID`.
+- **Blinding extends to the progress feed.** The API hides which question option is the change, but
+  `difference` events and agent tool results name the version behind each output. Until the
+  questions are answered the feed shows only counts, and the agent's tool calls without their
+  results, so the activity panel can't undo the blinding.
+- **Agent transparency:** each step is shown in order: thinking summary, tool call with its
+  arguments, its result (paired by step, since alternative and difference events can arrive in
+  between), budget notices, and the final summary with steps, inputs, alternatives and cost.
+- **States:** skeletons while loading; an error box with Retry when the API is unreachable; a
+  "reconnecting" notice when the stream drops; Stop while running; Retry after a failure or stop.
+
+### Bugs found while testing in the browser
+
+- The UI defaulted to `http://localhost:8000`. The browser resolved `localhost` to `::1` first while
+  uvicorn listened on `127.0.0.1` only, so every request failed even though `curl` worked (curl
+  falls back to IPv4). The default is now `127.0.0.1`.
+- "Nothing suspicious" appeared while the tests were still being checked, and on checks stopped
+  before the integrity stage finished. It now waits for that stage to complete.

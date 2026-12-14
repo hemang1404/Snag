@@ -12,9 +12,9 @@ A coding agent finishes a change and says "tests pass". Snag checks whether that
 No LLM decides what is true. Verdicts come from executed evidence and human decisions.
 
 > Status: work in progress. The deterministic pipeline, the investigator agent, the LangGraph orchestration
-> with a human-approval interrupt, the HTTP API with live event streaming, the MCP server, the CLI, the
-> Docker sandbox and 8 scenarios work end to end.
-> Next: the Next.js UI and deployment.
+> with a human-approval interrupt, the HTTP API with live event streaming, the MCP server, the web UI,
+> the CLI, the Docker sandbox and 8 scenarios work end to end.
+> Next: deployment.
 > Design: [docs/Snag V2 design and build plan.md](docs/Snag%20V2%20design%20and%20build%20plan.md).
 
 ## Try it
@@ -74,6 +74,18 @@ claude mcp add --transport http snag http://localhost:8000/mcp
 The MCP server has no tool to answer questions or approve tests. A coding agent can ask for a
 check and read the verdict, but only a person, at the review link, can decide what the right
 behaviour is and approve the tests. `get_check` returns the test patch only after that approval.
+
+### Web UI
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:3000, talks to the API at http://127.0.0.1:8000
+```
+
+Pick a scenario, watch the check run live (each agent step, with its tool calls and results), answer
+the questions, then approve and download the generated tests as a patch. Stop and Retry work at any
+point. See [frontend/README.md](frontend/README.md).
 
 Docker sandbox (no network, CPU and memory limits):
 
