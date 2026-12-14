@@ -1,0 +1,27 @@
+# A recorded investigator run for this scenario, replayed by the tests and by SNAG_AGENT=replay.
+steps:
+  - - text: The change transliterates with a fixed table. I'll read it and the tests first.
+    - tool: read_source
+      input: {function_id: "tinyutils/text.py::slugify", version: after}
+    - tool: read_tests_for
+      input: {function_id: "tinyutils/text.py::slugify"}
+  - - text: >-
+        The table only covers accented vowels. A standard implementation would use Unicode
+        normalisation, which also handles ñ and ç. That should pass the same tests.
+    - tool: propose_alternative
+      input:
+        function_id: "tinyutils/text.py::slugify"
+        search: '    words = re.findall(r"[a-z0-9]+", text.lower().translate(_ACCENTS))'
+        replace: "    import unicodedata\n    folded = unicodedata.normalize(\"NFKD\", text.lower()).encode(\"ascii\", \"ignore\").decode(\"ascii\")\n    words = re.findall(r\"[a-z0-9]+\", folded)"
+        description: transliterates with Unicode NFKD normalisation instead of a fixed table
+  - - tool: run_inputs
+      input:
+        function_id: "tinyutils/text.py::slugify"
+        calls: ["slugify('Piñata')", "slugify('Garçon')", "slugify('Crème Brûlée')"]
+        why: Latin letters outside the vowel table, where the two implementations should disagree.
+  - - tool: finish
+      input:
+        summary: >-
+          The change transliterates only the accented vowels in its table. An alternative using
+          Unicode normalisation passes the same tests but differs on letters like ñ and ç
+          ("Piñata", "Garçon"), which the change drops.

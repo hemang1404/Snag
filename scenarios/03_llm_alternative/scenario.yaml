@@ -1,0 +1,19 @@
+id: 03_llm_alternative
+title: Incomplete fix that only an agent-written alternative exposes
+repo: tinyutils
+task_type: bugfix
+task: |
+  slugify drops accented letters, so "Café Crème" becomes "caf-cr-me".
+  Accented letters should be transliterated to plain ASCII instead ("cafe-creme"),
+  for any Latin-script title.
+tags: [agent, llm-alternative]
+sim_ack: true
+expected:
+  verdict: DEFECT_FOUND
+  verdict_without_agent: NO_GAPS_FOUND
+  note: >
+    The change hard-codes a table of accented vowels, so "piñata" still loses its ñ. P0 and P1
+    agree there (both drop it) and no deterministic alternative passes the new test, so the floor
+    alone finds no gap. An alternative written by the agent (Unicode normalisation) passes the same
+    tests and disagrees with the change on "Piñata"; the person picks it, and the resulting test
+    fails on the change.

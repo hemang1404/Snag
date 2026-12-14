@@ -14,7 +14,8 @@ ALL = scenarios.list_scenarios()
 def test_scenario_verdict(sc):
     state, _ = run_check(CheckRequest(scenario_id=sc.id), SimulatedHuman(sc.reference_dir, sc.sim_ack))
     assert state.report is not None, state.status
-    assert state.report.verdict == sc.expected["verdict"], state.report.reason_codes
+    assert state.agent.status == "skipped"  # conftest turns the agent off
+    assert state.report.verdict == sc.expected_verdict(agent_ran=False), state.report.reason_codes
     assert len(state.questions) <= 3
     # Every kept test must pass on the chosen behaviour and fail on the rejected one.
     entries = {e.id: e for e in state.ledger}
