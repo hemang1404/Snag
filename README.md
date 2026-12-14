@@ -5,14 +5,15 @@
 A coding agent finishes a change and says "tests pass". Snag checks whether that means anything:
 
 1. **Integrity:** can the test results be trusted? It reruns them with the base revision's test setup, plants a sentinel test that must fail, checks that no tests vanished, and flags edited tests and code that special-cases test inputs.
-2. **Exploration:** it runs the code before and after the change on many inputs. It also runs alternative versions the tests also accept (hunk reverts, operator mutants; LLM-written alternatives are coming), to find behaviour the tests don't pin down.
+2. **Exploration:** it runs the code before and after the change on many inputs. It also runs alternative versions the tests also accept (hunk reverts, operator mutants), and then an investigator agent probes further: it picks inputs from the task description and writes alternative implementations a careful engineer might have written, to find behaviour the tests don't pin down.
 3. **Questions:** it asks a human at most three concrete questions ("what should `parse_duration('2')` return?"). "Both fine", "input invalid" and "not sure" are valid answers.
 4. **Tests:** it turns the answers into regression tests and verifies that each one passes on the chosen behaviour and fails on the rejected one.
 
 No LLM decides what is true. Verdicts come from executed evidence and human decisions.
 
-> Status: work in progress. The deterministic pipeline, the CLI, the Docker sandbox and 7 scenarios work end to end.
-> Next: the investigator agent (LangGraph), FastAPI + SSE, the MCP server, the Next.js UI, and deployment.
+> Status: work in progress. The deterministic pipeline, the investigator agent, the LangGraph orchestration
+> with a human-approval interrupt, the CLI, the Docker sandbox and 8 scenarios work end to end.
+> Next: FastAPI + SSE, the MCP server, the Next.js UI, and deployment.
 > Design: [docs/Snag V2 design and build plan.md](docs/Snag%20V2%20design%20and%20build%20plan.md).
 
 ## Try it
@@ -24,6 +25,26 @@ uv venv --python 3.12 && uv pip install -e .
 .venv/Scripts/python -m snag.cli check 01_regression  # a simulated human answers from a reference implementation
 .venv/Scripts/python -m snag.cli check 01_regression --human ask   # you answer
 ```
+
+The investigator agent (Claude, via the Anthropic SDK) runs when `ANTHROPIC_API_KEY` is set:
+
+```bash
+export ANTHROPIC_API_KEY=...                              # or put it in backend/.env
+.venv/Scripts/python -m snag.cli check 03_llm_alternative -v          # live agent
+.venv/Scripts/python -m snag.cli check 03_llm_alternative --agent replay -v  # replay a recorded run, no key needed
+.venv/Scripts/python -m snag.cli check 03_llm_alternative --agent off        # deterministic floor only
+```
+
+Scenario 03 is the case the agent exists for: the change transliterates accented vowels from a fixed
+table, so "Piñata" still loses its ñ. The code before and after the change agree there, and no
+deterministic alternative passes the new test, so the floor alone reports no gaps. The agent writes an
+alternative using Unicode normalisation; it passes the same tests but disagrees on "Piñata", and the
+person's answer becomes a test that fails on the change.
+
+The agent is bounded: at most 20 model turns, $1.00 and 5 minutes per check (configurable), at most
+48 inputs and 4 alternatives. Repository text reaches it only inside `<untrusted_repo_content>` tags.
+It can add inputs and alternatives; it can't edit tests, run anything but the changed functions in the
+sandbox, or change a verdict. If the model fails, the check finishes on the deterministic evidence.
 
 Docker sandbox (no network, CPU and memory limits):
 
