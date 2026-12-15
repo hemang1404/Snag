@@ -25,7 +25,7 @@ export default function CheckView() {
   if (loadError && !view) {
     return (
       <ErrorBox action={loadError.status !== 404 && <Button variant="secondary" onClick={refresh}>Retry</Button>}>
-        {loadError.status === 404 ? <>There is no check <code>{id}</code>. <Link className="underline" href="/">Start one</Link>.</> : loadError.message}
+        {loadError.status === 404 ? <>There is no check <code>{id}</code>. <Link className="underline" href="/app">Start one</Link>.</> : loadError.message}
       </ErrorBox>
     );
   }

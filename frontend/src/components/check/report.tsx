@@ -127,7 +127,7 @@ function Approve({ state, checkId, onChange }: { state: CheckState; checkId: str
       </div>
       {confirming && (
         <div role="dialog" aria-modal="true" aria-labelledby="approve-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md space-y-3 rounded-lg bg-surface p-5 shadow-xl">
             <h3 id="approve-title" className="text-base font-semibold">Approve these tests?</h3>
             <p className="text-sm leading-6 text-muted">
