@@ -152,9 +152,37 @@ def _block_summary(b: Any) -> Any:
     return {"type": t}
 
 
+def _has_anthropic_key() -> bool:
+    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
+def _has_gemini_key() -> bool:
+    return bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"))
+
+
+def provider() -> str:
+    """AGENT_PROVIDER: anthropic or gemini. Unset: gemini when AGENT_MODEL names a Gemini model or
+    only a Gemini key is present, otherwise anthropic."""
+    p = os.environ.get("AGENT_PROVIDER", "").lower()
+    if p in ("anthropic", "gemini"):
+        return p
+    if os.environ.get("AGENT_MODEL", "").startswith("gemini"):
+        return "gemini"
+    return "gemini" if _has_gemini_key() and not _has_anthropic_key() else "anthropic"
+
+
+def make_client() -> LLM:
+    """The live model client for the configured provider."""
+    if provider() == "gemini":
+        from snag.agent.gemini import GeminiLLM
+        return GeminiLLM()
+    return AnthropicLLM()
+
+
 def agent_mode() -> str:
-    """SNAG_AGENT: auto (default; on when an API credential is in the environment), on, off, replay."""
+    """SNAG_AGENT: auto (default; on when an Anthropic or Gemini key is in the environment), on, off,
+    replay."""
     mode = os.environ.get("SNAG_AGENT", "auto").lower()
     if mode == "auto":
-        return "on" if (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN")) else "off"
+        return "on" if (_has_anthropic_key() or _has_gemini_key()) else "off"
     return mode

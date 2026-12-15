@@ -26,7 +26,7 @@ def make_llm(ctx: stages.Ctx) -> tuple[LLM | None, str | None]:
     """The model to use, or (None, reason it is skipped)."""
     mode = agent_mode()
     if mode == "off":
-        return None, "agent disabled (no ANTHROPIC_API_KEY, or SNAG_AGENT=off)"
+        return None, "agent disabled (no ANTHROPIC_API_KEY or GEMINI_API_KEY, or SNAG_AGENT=off)"
     if mode == "replay":
         from snag.agent.scripted import ScriptedLLM
         sid = ctx.state.request.scenario_id
@@ -35,8 +35,8 @@ def make_llm(ctx: stages.Ctx) -> tuple[LLM | None, str | None]:
             return None, "replay mode, and this scenario has no recorded agent run"
         return ScriptedLLM.from_file(Path(script)), None
     try:
-        from snag.agent.llm import AnthropicLLM
-        return AnthropicLLM(), None
+        from snag.agent.llm import make_client
+        return make_client(), None
     except Exception as e:  # noqa: BLE001
         return None, f"could not set up the model client: {e}"
 
