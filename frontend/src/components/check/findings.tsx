@@ -10,7 +10,7 @@ export function Findings({ findings, stage }:
   if (findings.length === 0 && stage !== "done") {
     return (
       <Card title="Can the test results be trusted?">
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-muted">
           {stage === "running" ? "Rerunning the tests in isolation…" : "The check stopped before the tests were fully checked."}
         </p>
       </Card>
@@ -19,7 +19,7 @@ export function Findings({ findings, stage }:
   if (findings.length === 0) {
     return (
       <Card title="Can the test results be trusted?">
-        <p className="text-sm text-zinc-600">
+        <p className="text-sm text-muted">
           Nothing suspicious: the tests give the same results in Snag&apos;s isolated setup, the sentinel test behaves,
           no tests vanished or were weakened.
         </p>
@@ -34,13 +34,13 @@ export function Findings({ findings, stage }:
           <li key={f.id} className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={SEVERITY[f.severity].tone}>{SEVERITY[f.severity].label}</Badge>
-              <span className="text-sm font-medium text-zinc-900">{f.title}</span>
+              <span className="text-sm font-medium text-ink">{f.title}</span>
               {f.severity === "NEEDS_ACK" && f.acknowledged != null && (
                 <Badge tone={f.acknowledged ? "green" : "red"}>{f.acknowledged ? "you accepted it" : "you rejected it"}</Badge>
               )}
             </div>
-            <p className="text-sm leading-6 text-zinc-600">{f.detail}</p>
-            {f.files.length > 0 && <p className="font-mono text-xs text-zinc-500">{f.files.join(", ")}</p>}
+            <p className="text-sm leading-6 text-muted">{f.detail}</p>
+            {f.files.length > 0 && <p className="font-mono text-xs text-muted">{f.files.join(", ")}</p>}
             {f.lines.length > 0 && <Pre className="max-h-56">{f.lines.join("\n")}</Pre>}
           </li>
         ))}

@@ -1,29 +1,26 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
-import Link from "next/link";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"],
+});
 
 export const metadata: Metadata = {
-  title: "Snag",
-  description: "Snag catches what your tests let through: an acceptance check for coding-agent changes.",
+  title: "Snag — catches what your tests let through",
+  description:
+    "Check a coding agent's change before you merge it. Snag reruns the tests in isolation, explores behaviour "
+    + "they don't pin down, asks you up to three questions and turns your answers into tests.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
-        <header className="border-b border-zinc-200 bg-white">
-          <div className="mx-auto flex max-w-7xl items-baseline gap-3 px-5 py-3">
-            <Link href="/" className="text-lg font-semibold tracking-tight text-zinc-900">Snag</Link>
-            <span className="text-sm text-zinc-500">catches what your tests let through</span>
-          </div>
-        </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-6">{children}</main>
-      </body>
+    <html lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
 }

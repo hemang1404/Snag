@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { STATUS_LABEL, statusTone } from "@/lib/format";
@@ -16,7 +16,7 @@ import { ReportDetails, Verdict } from "./report";
 const AFTER_INTEGRITY: CheckStatus[] = ["FLOOR", "EXPLORING", "CLUSTERING", "AWAITING_HUMAN", "COMPILING", "VERIFYING", "DONE"];
 
 export default function CheckView() {
-  const { id } = useParams<{ id: string }>();
+  const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const { view, events, connection, loadError, refresh } = useCheck(id);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function CheckView() {
     }
   };
   const stop = () => act(async () => { await api.cancel(id); await refresh(); });
-  const retry = () => act(async () => { const r = await api.retry(id); router.push(`/checks/${r.check_id}`); });
+  const retry = () => act(async () => { const r = await api.retry(id); router.push(`/check?id=${r.check_id}`); });
 
   const errors = events.filter((e) => e.type === "error");
   const integrityDone = events.some((e) => e.type === "status" && AFTER_INTEGRITY.includes(e.data.status));
@@ -59,17 +59,17 @@ export default function CheckView() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight">
+            <h1 className="font-serif text-4xl leading-tight tracking-[-0.01em] text-ink">
               {req.scenario_id ? `Scenario ${req.scenario_id}` : `Custom change on ${req.repo_id}`}
             </h1>
             <Badge tone={statusTone(status)}>
               {!terminal && status !== "AWAITING_HUMAN" && <Spinner className="mr-1.5 size-3" />}
               {STATUS_LABEL[status]}
             </Badge>
-            <span className="font-mono text-xs text-zinc-400">{id}</span>
+            <span className="font-mono text-xs text-faint">{id}</span>
           </div>
           {s?.task_description && (
-            <p className="max-w-3xl whitespace-pre-line text-sm leading-6 text-zinc-600">{s.task_description}</p>
+            <p className="max-w-3xl whitespace-pre-line text-sm leading-6 text-muted">{s.task_description}</p>
           )}
         </div>
         <div className="flex gap-2">
@@ -116,14 +116,14 @@ export default function CheckView() {
           {s?.report && <ReportDetails state={s} checkId={id} onChange={refresh} />}
           {!s?.report && !waiting && !terminal && (
             <Card>
-              <p className="text-sm text-zinc-600">
+              <p className="text-sm text-muted">
                 Snag is working. Questions will appear here if it finds behaviour the tests leave open; the full report
                 follows your answers.
               </p>
             </Card>
           )}
           {s?.report?.verdict === "NO_GAPS_FOUND" && s.questions.length === 0 && (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-muted">
               No questions: within its budget Snag found no behaviour difference that the tests leave open.
             </p>
           )}

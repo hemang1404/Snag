@@ -12,9 +12,9 @@ export function Verdict({ state }: { state: CheckState }) {
   if (!rep) return null;
   const v = VERDICT[rep.verdict];
   return (
-    <section className={cx("rounded-lg border p-4", v.banner)}>
+    <section className={cx("rounded-2xl border p-5", v.banner)}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-lg font-semibold">{v.label}</span>
+        <span className="font-serif text-3xl leading-none">{v.label}</span>
         {rep.reason_codes.map((r) => <Badge key={r}>{r}</Badge>)}
       </div>
       <p className="mt-2 text-sm leading-6"><span className="font-medium">What this means:</span> {rep.means}</p>
@@ -32,8 +32,8 @@ export function ReportDetails({ state, checkId, onChange }: { state: CheckState;
     <div className="space-y-5">
       {state.agent.summary && (
         <Card title="Agent's summary">
-          <p className="text-sm leading-6 text-zinc-700">{state.agent.summary}</p>
-          <p className="mt-2 text-xs text-zinc-500">The agent only adds inputs and alternatives; it has no say in the verdict.</p>
+          <p className="text-sm leading-6 text-ink-2">{state.agent.summary}</p>
+          <p className="mt-2 text-xs text-muted">The agent only adds inputs and alternatives; it has no say in the verdict.</p>
         </Card>
       )}
 
@@ -55,7 +55,7 @@ function Tests({ state }: { state: CheckState }) {
               {t.kept ? <Badge tone="green">verified</Badge> : <Badge>{t.drop_reason ?? "not kept"}</Badge>}
             </div>
             {t.name && (
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-muted">
                 Passes on {t.passes_on.map((s) => sideName(s, state.alternatives)).join(", ") || "nothing"};{" "}
                 fails on {t.fails_on.map((s) => sideName(s, state.alternatives)).join(", ") || "nothing"}.
               </p>
@@ -109,7 +109,7 @@ function Approve({ state, checkId, onChange }: { state: CheckState; checkId: str
           <Button variant="secondary" onClick={download}>Download .patch</Button>
         </div>
       }>
-        <p className="mb-2 text-xs text-zinc-500">Approved by {state.approval.actor}. Apply with <code>git apply</code>.</p>
+        <p className="mb-2 text-xs text-muted">Approved by {state.approval.actor}. Apply with <code>git apply</code>.</p>
         <Pre className="max-h-96">{patch}</Pre>
       </Card>
     );
@@ -117,7 +117,7 @@ function Approve({ state, checkId, onChange }: { state: CheckState; checkId: str
 
   return (
     <Card title="Export the tests">
-      <p className="text-sm leading-6 text-zinc-600">
+      <p className="text-sm leading-6 text-muted">
         Approving adds these tests to the record of this check and gives you a patch that adds them to the repository.
         Coding agents connected over MCP can read the patch only after a person approves it.
       </p>
@@ -127,10 +127,10 @@ function Approve({ state, checkId, onChange }: { state: CheckState; checkId: str
       </div>
       {confirming && (
         <div role="dialog" aria-modal="true" aria-labelledby="approve-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4">
-          <div className="w-full max-w-md space-y-3 rounded-lg bg-white p-5 shadow-xl">
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+          <div className="w-full max-w-md space-y-3 rounded-lg bg-surface p-5 shadow-xl">
             <h3 id="approve-title" className="text-base font-semibold">Approve these tests?</h3>
-            <p className="text-sm leading-6 text-zinc-600">
+            <p className="text-sm leading-6 text-muted">
               {state.tests.filter((t) => t.kept).length} verified test(s) will be recorded as approved by{" "}
               <span className="font-medium">{actor}</span>. They encode the decisions you made above.
             </p>
@@ -159,8 +159,8 @@ function Budget({ state }: { state: CheckState }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="text-zinc-500">{k}</dt>
-            <dd className="text-zinc-800">{v}</dd>
+            <dt className="text-muted">{k}</dt>
+            <dd className="text-ink-2">{v}</dd>
           </div>
         ))}
       </dl>

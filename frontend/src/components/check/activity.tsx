@@ -81,8 +81,8 @@ function StageIcon({ state }: { state: StageState }) {
   if (state === "waiting") return <span className="size-2.5 rounded-full bg-amber-500" aria-label="waiting for you" />;
   if (state === "done") return <span className="text-emerald-600">✓</span>;
   if (state === "stopped") return <span className="text-red-600">✕</span>;
-  if (state === "skipped") return <span className="text-zinc-300">–</span>;
-  return <span className="text-zinc-300">○</span>;
+  if (state === "skipped") return <span className="text-faint">–</span>;
+  return <span className="text-faint">○</span>;
 }
 
 function StageRow({ label, state, events, blind }:
@@ -91,11 +91,11 @@ function StageRow({ label, state, events, blind }:
   return (
     <li className="rounded-md">
       <div className={cx("flex items-center gap-2.5 py-1.5 text-sm",
-        state === "pending" || state === "skipped" ? "text-zinc-400" : "font-medium text-zinc-900")}>
+        state === "pending" || state === "skipped" ? "text-faint" : "font-medium text-ink")}>
         <span className="flex w-4 justify-center"><StageIcon state={state} /></span>
         {label}
       </div>
-      {items.length > 0 && <div className="mb-2 ml-[7px] space-y-1.5 border-l border-zinc-200 pl-5">{items}</div>}
+      {items.length > 0 && <div className="mb-2 ml-[7px] space-y-1.5 border-l border-line pl-5">{items}</div>}
     </li>
   );
 }
@@ -147,7 +147,7 @@ function summarize(events: SnagEvent[], blind: boolean) {
         } else if (d.kind === "notice") {
           out.push(<Line key={ev.seq}><Badge tone="amber" className="mr-1.5">budget</Badge>{d.content}</Line>);
         } else if (d.kind === "text") {
-          out.push(<Line key={ev.seq}><span className="text-zinc-800">{d.content}</span></Line>);
+          out.push(<Line key={ev.seq}><span className="text-ink-2">{d.content}</span></Line>);
         }
         break;
       }
@@ -168,7 +168,7 @@ function summarize(events: SnagEvent[], blind: boolean) {
         break;
       case "question":
         out.push(<Line key={ev.seq}>Question: <Code>{d.call}</Code>
-          {d.cluster_size > 1 && <span className="text-zinc-500"> (covers {d.cluster_size} similar differences)</span>}</Line>);
+          {d.cluster_size > 1 && <span className="text-muted"> (covers {d.cluster_size} similar differences)</span>}</Line>);
         break;
       case "answer":
         out.push(<Line key={ev.seq} muted>Answered {d.question_id}: {d.choice.replace("_", " ").toLowerCase()}</Line>);
@@ -221,7 +221,7 @@ function summarize(events: SnagEvent[], blind: boolean) {
 }
 
 function Line({ children, muted }: { children: React.ReactNode; muted?: boolean }) {
-  return <div className={cx("text-sm leading-6", muted ? "text-zinc-500" : "text-zinc-700")}>{children}</div>;
+  return <div className={cx("text-sm leading-6", muted ? "text-muted" : "text-ink-2")}>{children}</div>;
 }
 
 function Expandable({ label, children, muted }: { label: string; children: React.ReactNode; muted?: boolean }) {
@@ -229,7 +229,7 @@ function Expandable({ label, children, muted }: { label: string; children: React
   return (
     <div className="text-sm">
       <button onClick={() => setOpen(!open)} aria-expanded={open}
-        className={cx("text-left hover:underline", muted ? "italic text-zinc-500" : "text-zinc-700")}>
+        className={cx("text-left hover:underline", muted ? "italic text-muted" : "text-ink-2")}>
         {open ? "▾" : "▸"} {label}
       </button>
       {open && <Pre className="mt-1 max-h-80 whitespace-pre-wrap">{children}</Pre>}
@@ -250,9 +250,9 @@ function ToolCall({ call, result, blind }: { call: ToolCallData; result?: ToolRe
   return (
     <div className="text-sm">
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-start gap-1.5 text-left hover:underline">
-        <span className="text-zinc-500">{open ? "▾" : "▸"}</span>
+        <span className="text-muted">{open ? "▾" : "▸"}</span>
         <span>
-          <Code>{call.tool}</Code> <span className="text-zinc-500">{brief}</span>
+          <Code>{call.tool}</Code> <span className="text-muted">{brief}</span>
           {result?.is_error && <Badge tone="red" className="ml-1.5">error</Badge>}
           {!result && <Spinner className="ml-1.5 align-middle" />}
         </span>
@@ -260,7 +260,7 @@ function ToolCall({ call, result, blind }: { call: ToolCallData; result?: ToolRe
       {open && (
         <div className="mt-1 space-y-1">
           <Pre className="max-h-60">{args}</Pre>
-          {result && blind && <p className="text-xs text-zinc-500">
+          {result && blind && <p className="text-xs text-muted">
             The result is shown after you answer, because it says which version gave which output.</p>}
           {result && !blind && <Pre className={cx("max-h-80 whitespace-pre-wrap", result.is_error && "border-red-200 bg-red-50")}>
             {result.content}</Pre>}

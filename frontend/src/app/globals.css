@@ -1,11 +1,42 @@
 @import "tailwindcss";
 
+/* Snag's design tokens: warm paper, near-black ink, one signal-orange accent. Utilities such as
+   bg-paper, text-ink, text-muted, border-line, bg-accent and font-serif come from here. */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-instrument-serif);
+
+  --color-paper: #f6f4ef;
+  --color-paper-2: #efece4;
+  --color-surface: #fffefb;
+  --color-ink: #1a1814;
+  --color-ink-2: #3a3731;
+  --color-muted: #6e695f;
+  --color-faint: #a29d92;
+  --color-line: #e3dfd5;
+  --color-line-2: #d3cec2;
+  --color-accent: #e4531b;
+  --color-accent-ink: #b93d0c;
+  --color-accent-soft: #fbe8de;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: #fafafa;
-  color: #18181b;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+/* A faint dot grid for the hero background. */
+.dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgb(26 24 20 / 0.11) 1px, transparent 0);
+  background-size: 22px 22px;
 }

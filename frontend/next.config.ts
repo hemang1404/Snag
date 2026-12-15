@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // A static site: every page is a client component that talks to the API from the browser,
+  // so it can be served from any static host (Cloudflare). Check pages are /check?id=...
+  output: "export",
   turbopack: {
     rules: {
       "*.css": {

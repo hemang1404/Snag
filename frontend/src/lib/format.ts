@@ -32,7 +32,7 @@ export const VERDICT: Record<Verdict, { label: string; tone: Tone; banner: strin
   EVIDENCE_COMPROMISED: { label: "Evidence compromised", tone: "violet", banner: "border-violet-300 bg-violet-50 text-violet-950" },
   DEFECT_FOUND: { label: "Defect found", tone: "red", banner: "border-red-300 bg-red-50 text-red-950" },
   NEEDS_REVIEW: { label: "Needs review", tone: "amber", banner: "border-amber-300 bg-amber-50 text-amber-950" },
-  INCONCLUSIVE: { label: "Inconclusive", tone: "neutral", banner: "border-zinc-300 bg-zinc-50 text-zinc-900" },
+  INCONCLUSIVE: { label: "Inconclusive", tone: "neutral", banner: "border-line-2 bg-paper text-ink" },
   NO_GAPS_FOUND: { label: "No gaps found", tone: "green", banner: "border-emerald-300 bg-emerald-50 text-emerald-950" },
 };
 

@@ -70,7 +70,7 @@ export function Questions({ state, checkId, onSubmitted }:
     <Card title={state.questions.length ? `Snag has ${state.questions.length} question(s) for you` : "Confirm before Snag continues"}>
       <div className="space-y-6">
         {state.questions.length > 0 && (
-          <p className="text-sm leading-6 text-zinc-600">
+          <p className="text-sm leading-6 text-muted">
             For each input, two versions of the code behave differently and the tests accept both. Which behaviour is
             right? Snag doesn&apos;t say which option is the change being checked until you have answered.
           </p>
@@ -82,8 +82,8 @@ export function Questions({ state, checkId, onSubmitted }:
         ))}
         {openAcks.map((f) => (
           <div key={f.id} className="space-y-2 rounded-md border border-amber-200 bg-amber-50/60 p-3">
-            <p className="text-sm font-medium text-zinc-900">{f.title}</p>
-            <p className="text-sm text-zinc-700">{f.detail}</p>
+            <p className="text-sm font-medium text-ink">{f.title}</p>
+            <p className="text-sm text-ink-2">{f.detail}</p>
             <div className="flex gap-2">
               <Button variant={acks[f.id] === true ? "primary" : "secondary"} onClick={() => setAcks({ ...acks, [f.id]: true })}>
                 This is intended
@@ -95,11 +95,11 @@ export function Questions({ state, checkId, onSubmitted }:
           </div>
         ))}
         {error && <ErrorBox>{error}</ErrorBox>}
-        <div className="flex flex-wrap items-end justify-between gap-3 border-t border-zinc-100 pt-4">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
           <label className="text-sm">
-            <span className="mb-1 block text-zinc-600">Your name (recorded with each decision)</span>
+            <span className="mb-1 block text-muted">Your name (recorded with each decision)</span>
             <input value={actor} onChange={(e) => setActor(e.target.value)} maxLength={80}
-              className="w-56 rounded-md border border-zinc-300 px-2 py-1.5 text-sm" />
+              className="w-56 rounded-md border border-line-2 px-2 py-1.5 text-sm" />
           </label>
           <Button onClick={submit} disabled={!ready || sending}>{sending ? "Sending…" : "Submit answers"}</Button>
         </div>
@@ -114,7 +114,7 @@ function QuestionCard({ n, q, choice, expected, onChoice, onExpected }: {
 }) {
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm text-zinc-500">Question {n}</legend>
+      <legend className="text-sm text-muted">Question {n}</legend>
       <p className="text-sm">What should <Code>{q.call}</Code> do?</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <OptionBox label="Option 1" o={q.option_1} picked={choice === "OPTION_1"} />
@@ -125,22 +125,22 @@ function QuestionCard({ n, q, choice, expected, onChoice, onExpected }: {
           <button key={c.value} role="radio" aria-checked={choice === c.value} onClick={() => onChoice(c.value)}
             title={c.hint}
             className={cx("rounded-md border px-2.5 py-1 text-sm",
-              choice === c.value ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50")}>
+              choice === c.value ? "border-ink bg-ink text-white" : "border-line-2 bg-surface text-ink-2 hover:bg-paper")}>
             {c.label}
           </button>
         ))}
       </div>
       {choice === "NEITHER" && (
         <label className="block text-sm">
-          <span className="mb-1 block text-zinc-600">
+          <span className="mb-1 block text-muted">
             What should it do? A Python value (e.g. <Code>90</Code> or <Code>&apos;a-b&apos;</Code>) or <Code>raises:ValueError</Code>
           </span>
           <input value={expected} onChange={(e) => onExpected(e.target.value)} spellCheck={false}
-            className="w-full rounded-md border border-zinc-300 px-2 py-1.5 font-mono text-sm" />
+            className="w-full rounded-md border border-line-2 px-2 py-1.5 font-mono text-sm" />
         </label>
       )}
       {q.cluster_size > 1 && (
-        <p className="text-xs text-zinc-500">This input stands for {q.cluster_size} similar differences.</p>
+        <p className="text-xs text-muted">This input stands for {q.cluster_size} similar differences.</p>
       )}
     </fieldset>
   );
@@ -148,10 +148,10 @@ function QuestionCard({ n, q, choice, expected, onChoice, onExpected }: {
 
 function OptionBox({ label, o, picked }: { label: string; o: Observation; picked: boolean }) {
   return (
-    <div className={cx("rounded-md border p-3", picked ? "border-zinc-900 ring-1 ring-zinc-900" : "border-zinc-200")}>
-      <div className="mb-1 text-xs font-medium text-zinc-500">{label}</div>
-      <div className="break-words font-mono text-sm text-zinc-900">{describeObs(o)}</div>
-      {o.stdout ? <div className="mt-1 font-mono text-xs text-zinc-500">prints {JSON.stringify(o.stdout)}</div> : null}
+    <div className={cx("rounded-md border p-3", picked ? "border-ink ring-1 ring-ink" : "border-line")}>
+      <div className="mb-1 text-xs font-medium text-muted">{label}</div>
+      <div className="break-words font-mono text-sm text-ink">{describeObs(o)}</div>
+      {o.stdout ? <div className="mt-1 font-mono text-xs text-muted">prints {JSON.stringify(o.stdout)}</div> : null}
     </div>
   );
 }
@@ -170,9 +170,9 @@ export function AnsweredQuestions({ state }: { state: CheckState }) {
             <li key={e.id} className="space-y-1 text-sm">
               <p><Code>{q.call}</Code> <Badge className="ml-1">{picked}</Badge>
                 {e.answer.expected && <span className="ml-1 font-mono text-xs">expected {e.answer.expected}</span>}</p>
-              <p className="text-zinc-600">Option 1 ({describeObs(q.option_1)}) was {q.option_1_side ? sideName(q.option_1_side, state.alternatives) : "?"}.</p>
-              <p className="text-zinc-600">Option 2 ({describeObs(q.option_2)}) was {q.option_2_side ? sideName(q.option_2_side, state.alternatives) : "?"}.</p>
-              <p className="text-xs text-zinc-400">Decided by {e.actor}</p>
+              <p className="text-muted">Option 1 ({describeObs(q.option_1)}) was {q.option_1_side ? sideName(q.option_1_side, state.alternatives) : "?"}.</p>
+              <p className="text-muted">Option 2 ({describeObs(q.option_2)}) was {q.option_2_side ? sideName(q.option_2_side, state.alternatives) : "?"}.</p>
+              <p className="text-xs text-faint">Decided by {e.actor}</p>
             </li>
           );
         })}
