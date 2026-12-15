@@ -46,6 +46,14 @@ Colours and fonts are Tailwind theme tokens in `src/app/globals.css`: warm paper
 one accent (`text-accent`). Headlines use Instrument Serif (`font-serif`), body text Geist and code
 Geist Mono. The landing page (`src/components/landing/`) and the app pages share the components in
 `src/components/ui.tsx`, so both follow the same tokens.
+
+Dark mode: each token has a light and a dark value, switched by a `dark` class on `<html>`. The
+toggle in the header (`src/components/theme-toggle.tsx`) saves the choice in `localStorage`; with no
+saved choice the OS setting decides. A small inline script in the root layout applies the class
+before the page paints, so a dark page never flashes light. In dark mode the Tailwind status
+shades (emerald, red, amber, violet, sky) are remapped to dark tints in `globals.css`, so badges
+and verdict banners adapt without per-component `dark:` classes. Terminal blocks and the closing
+band use the `night` tokens, which stay dark in both themes.
 - **Blinding:** until the questions are answered, the progress feed shows only how many behaviour
   differences were found, and hides agent tool results and notes, because those say which version
   produced which output. The API hides the same information in the question itself.
