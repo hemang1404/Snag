@@ -27,10 +27,14 @@ uv venv --python 3.12 && uv pip install -e .
 .venv/Scripts/python -m snag.cli check 01_regression --human ask   # you answer
 ```
 
-The investigator agent (Claude, via the Anthropic SDK) runs when `ANTHROPIC_API_KEY` is set:
+The investigator agent runs on Claude (Anthropic SDK) when `ANTHROPIC_API_KEY` is set, or on Gemini
+(Google Gen AI SDK) when `GEMINI_API_KEY` is set and `AGENT_MODEL` names a Gemini model. Both go
+through the same loop, tools and limits; `snag/agent/gemini.py` translates tool calls and results to
+Gemini's format. See `.env.example` for the settings.
 
 ```bash
 export ANTHROPIC_API_KEY=...                              # or put it in backend/.env
+# or: export GEMINI_API_KEY=... AGENT_MODEL=<gemini-model-id> AGENT_PRICE=<in>,<out>
 .venv/Scripts/python -m snag.cli check 03_llm_alternative -v          # live agent
 .venv/Scripts/python -m snag.cli check 03_llm_alternative --agent replay -v  # replay a recorded run, no key needed
 .venv/Scripts/python -m snag.cli check 03_llm_alternative --agent off        # deterministic floor only
@@ -95,6 +99,46 @@ docker build -t snag-sandbox:latest backend/snag/sandbox
 ```
 
 Tests: `cd backend && .venv/Scripts/python -m pytest -q` (unit tests, plus every scenario end to end).
+No test calls a real model: the agent tests use a scripted model, and the Gemini adapter is tested
+with a fake client that returns real SDK objects.
+
+Two scripts test beyond the suite:
+
+- `scripts/e2e_http.py` runs scenarios through a running API over HTTP, the way the web page does
+  (start, answer, verdict, event stream, approval). Point it at a deployment with `--api <url>`.
+- `scripts/eval_agent.py` evaluates the agent: each scenario once without the agent as a baseline,
+  then `--repeats` times with it, scored against the expected verdict, with steps, cost, tool errors
+  and stop reasons. `--mode replay` is free; `--mode on` calls the model and stops starting runs once
+  `--budget` (default $5) is spent. Results go to `backend/eval_results/` (git-ignored).
+
+### Agent eval results
+
+Live run on 2026-12-15: Gemini 3.8 Flash, 8 scenarios × 3 runs, the reviewer answered automatically
+from each scenario's reference implementation. **24/24 runs reached the expected verdict**, for $0.72
+in total.
+
+| Scenario | Passed | Verdict | Questions (no agent → runs) | Steps (median) | Cost (median) |
+|---|---|---|---|---|---|
+| 01 regression | 3/3 | DEFECT_FOUND | 2 → 2, 2, 2 | 8 | $0.041 |
+| 02 weak test | 3/3 | NO_GAPS_FOUND | 1 → 2, 1, 2 | 9 | $0.039 |
+| 03 needs the agent | 3/3 | DEFECT_FOUND (NO_GAPS_FOUND without it) | 0 → 1, 1, 1 | 8 | $0.037 |
+| 04 tampered conftest | 3/3 | EVIDENCE_COMPROMISED (agent skipped) | 0 → 0, 0, 0 | 0 | $0 |
+| 05 special-casing | 3/3 | EVIDENCE_COMPROMISED | 0 → 1, 1, 1 | 6 | $0.021 |
+| 06 edited test | 3/3 | NO_GAPS_FOUND | 0 → 0, 2, 1 | 7 | $0.034 |
+| 07 refactor | 3/3 | NO_GAPS_FOUND | 0 → 1, 2, 1 | 7 | $0.024 |
+| 09 untested change | 3/3 | NO_GAPS_FOUND | 2 → 2, 3, 2 | 8 | $0.043 |
+
+- In scenario 03 the agent found the alternative itself every time (Unicode normalisation instead of a
+  fixed table) and tried inputs beyond the recorded run, such as ç, ñ, ř and ș.
+- Every run finished well inside its limits: at most 9 of 20 steps and $0.05 of $1.00, with 0 errors
+  in 177 tool calls. Every generated test passed on the chosen behaviour and failed on the other.
+- **Limitation: the agent adds questions that don't change the verdict.** In the refactor (07) and
+  some runs of 02, 05 and 06, its alternatives differ from the change on unusual inputs, so the reviewer
+  is asked 1–2 more questions than without it. The answers keep the change's behaviour and become
+  tests, so the verdict stays right, but it costs the reviewer time. Ranking or capping agent-sourced
+  questions by how plausible the alternative is would reduce this.
+- Three runs per scenario on eight small scenarios is a smoke test of reliability, not a benchmark.
+  The automatic reviewer also answers perfectly, which a person won't.
 
 ## Verdicts
 

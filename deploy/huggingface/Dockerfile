@@ -18,7 +18,8 @@ COPY scenarios scenarios
 # Public deployment defaults. Override any of them in the Space's settings (Variables and secrets).
 # - PUBLIC_MODE: bundled scenarios only (the sandbox here is the container itself), rate limits.
 # - SNAG_AGENT=replay: the agent replays recorded runs, so the demo costs nothing. Set it to "auto"
-#   and add ANTHROPIC_API_KEY as a secret to run the live agent.
+#   and add ANTHROPIC_API_KEY (or GEMINI_API_KEY with AGENT_MODEL and AGENT_PRICE) as secrets
+#   to run the live agent.
 # - The database is in /tmp: free Spaces have no persistent disk, so history resets on restart.
 ENV PYTHONUNBUFFERED=1 \
     SNAG_SCENARIOS=/app/scenarios \
