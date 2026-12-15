@@ -125,7 +125,7 @@ function QuestionCard({ n, q, choice, expected, onChoice, onExpected }: {
           <button key={c.value} role="radio" aria-checked={choice === c.value} onClick={() => onChoice(c.value)}
             title={c.hint}
             className={cx("rounded-md border px-2.5 py-1 text-sm",
-              choice === c.value ? "border-ink bg-ink text-white" : "border-line-2 bg-surface text-ink-2 hover:bg-paper")}>
+              choice === c.value ? "border-ink bg-ink text-paper" : "border-line-2 bg-surface text-ink-2 hover:bg-paper")}>
             {c.label}
           </button>
         ))}

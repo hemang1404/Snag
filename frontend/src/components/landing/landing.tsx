@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { API_URL } from "@/lib/api";
 import { GITHUB_URL, Wordmark } from "../brand";
+import { ThemeToggle } from "../theme-toggle";
 import { buttonClass, cx, Eyebrow } from "../ui";
 import { QuestionDemo } from "./question-demo";
 import { StartButton } from "./start-button";
@@ -40,7 +41,10 @@ function Nav() {
           <a href="#scenarios" className="hover:text-ink">Scenarios</a>
           <a href={GITHUB_URL} className="hover:text-ink">GitHub</a>
         </nav>
-        <Link href="/app" className={buttonClass("primary", "px-4 py-1.5")}>Open the app</Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link href="/app" className={buttonClass("primary", "px-4 py-1.5")}>Open the app</Link>
+        </div>
       </Container>
     </header>
   );
@@ -49,7 +53,6 @@ function Nav() {
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div aria-hidden className="dot-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
       <Container className="relative pb-24 pt-20 text-center sm:pt-28">
         <span className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-surface px-3 py-1 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
           <span className="size-1.5 rounded-full bg-accent" />
@@ -82,7 +85,7 @@ function Hero() {
 
 function Problem() {
   return (
-    <section className="border-y border-line bg-surface">
+    <section className="border-y border-line">
       <Container className="py-24 sm:py-32">
         <Eyebrow>The problem</Eyebrow>
         <p className="mt-6 max-w-4xl font-serif text-[clamp(2rem,4.5vw,3.5rem)] leading-[1.08] tracking-[-0.01em] text-ink">
@@ -146,7 +149,7 @@ function HowItWorks() {
 
 function Features() {
   return (
-    <section id="features" className="scroll-mt-16 border-y border-line bg-paper-2/60">
+    <section id="features" className="scroll-mt-16 border-y border-line">
       <Container className="py-24 sm:py-32">
         <SectionHeading eyebrow="What makes it different" title={<>Built so it can&apos;t <em>fool you.</em></>} />
         <div className="mt-16 grid grid-cols-1 gap-4 md:grid-cols-6">
@@ -168,7 +171,7 @@ function Features() {
           </Tile>
           <Tile className="md:col-span-2" title="An agent on a budget"
             body="At most 20 steps, $1.00 and five minutes per check. Every tool call and result is shown as it happens.">
-            <pre className="mt-6 overflow-x-auto rounded-xl bg-ink p-3 font-mono text-[11px] leading-5 text-paper/90">
+            <pre className="mt-6 overflow-x-auto rounded-xl border border-line bg-night p-3 font-mono text-[11px] leading-5 text-night-ink/90">
 {`read_source       slugify
 propose_alternative  NFKD
 run_inputs        'Piñata' …
@@ -177,8 +180,8 @@ finish            4 steps`}
           </Tile>
           <Tile className="md:col-span-4" title="Call it from your coding agent"
             body="Snag is an MCP server. Claude Code or any MCP client can start a check and read the verdict, but there's no tool to answer the questions or approve the tests. A person does that, at the review link.">
-            <pre className="mt-6 overflow-x-auto rounded-xl bg-ink p-3.5 font-mono text-[12px] leading-5 text-paper">
-              <span className="text-faint">$</span> claude mcp add --transport http snag {API_URL}/mcp
+            <pre className="mt-6 overflow-x-auto rounded-xl border border-line bg-night p-3.5 font-mono text-[12px] leading-5 text-night-ink">
+              <span className="text-night-muted">$</span> claude mcp add --transport http snag {API_URL}/mcp
             </pre>
           </Tile>
           <Tile className="md:col-span-6" title="Tests that prove themselves"
@@ -252,7 +255,7 @@ const SCENARIOS = [
 
 function Scenarios() {
   return (
-    <section id="scenarios" className="scroll-mt-16 border-t border-line bg-surface">
+    <section id="scenarios" className="scroll-mt-16 border-t border-line">
       <Container className="py-24 sm:py-32">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading eyebrow="Try it" title={<>Eight scenarios, <em>one click each.</em></>}
@@ -261,7 +264,7 @@ function Scenarios() {
         </div>
         <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-3">
           {SCENARIOS.map((s) => (
-            <article key={s.id} className="flex flex-col rounded-3xl border border-line bg-paper p-6">
+            <article key={s.id} className="flex flex-col rounded-3xl border border-line bg-surface p-6">
               <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
                 <span>{s.tag}</span><span className="text-faint">{s.id.slice(0, 2)}</span>
               </div>
@@ -280,18 +283,18 @@ function Scenarios() {
 
 function ClosingCta() {
   return (
-    <section className="relative overflow-hidden bg-ink text-paper">
-      <div aria-hidden className="dot-grid absolute inset-0 opacity-[0.18] invert" />
+    <section className="relative overflow-hidden border-y border-line bg-night text-night-ink">
+      <div aria-hidden className="dot-grid-night absolute inset-0" />
       <Container className="relative py-28 text-center sm:py-36">
         <h2 className="font-serif text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.95] tracking-[-0.02em]">
           Before you merge, <em className="text-accent">snag it.</em>
         </h2>
-        <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-paper/70">
+        <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-night-ink/70">
           One minute, up to three questions, and tests you can keep.
         </p>
         <div className="mt-10 flex flex-wrap items-start justify-center gap-3">
           <StartButton scenario="03_llm_alternative">Run a demo check →</StartButton>
-          <Link href="/app" className={buttonClass("secondary", "border-paper/25 bg-transparent text-paper hover:bg-paper/10")}>
+          <Link href="/app" className={buttonClass("secondary", "border-night-ink/25 bg-transparent text-night-ink hover:bg-night-ink/10")}>
             Open the app
           </Link>
         </div>
@@ -302,7 +305,7 @@ function ClosingCta() {
 
 function Footer() {
   return (
-    <footer className="border-t border-line bg-paper">
+    <footer>
       <Container className="flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-baseline gap-3">
           <Wordmark />

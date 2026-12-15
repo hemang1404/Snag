@@ -1,42 +1,128 @@
 @import "tailwindcss";
 
-/* Snag's design tokens: warm paper, near-black ink, one signal-orange accent. Utilities such as
-   bg-paper, text-ink, text-muted, border-line, bg-accent and font-serif come from here. */
+/* dark: utilities follow the .dark class on <html> (set by the theme toggle), not only the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Snag's design tokens. Utilities such as bg-paper, text-ink, text-muted, border-line, bg-accent,
+   bg-night and font-serif come from here; their values switch with the theme below. */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-serif: var(--font-instrument-serif);
 
-  --color-paper: #f6f4ef;
-  --color-paper-2: #efece4;
-  --color-surface: #fffefb;
-  --color-ink: #1a1814;
-  --color-ink-2: #3a3731;
-  --color-muted: #6e695f;
-  --color-faint: #a29d92;
-  --color-line: #e3dfd5;
-  --color-line-2: #d3cec2;
-  --color-accent: #e4531b;
-  --color-accent-ink: #b93d0c;
-  --color-accent-soft: #fbe8de;
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  /* Terminal blocks and the closing band: dark in both themes. */
+  --color-night: var(--night);
+  --color-night-ink: var(--night-ink);
+  --color-night-muted: var(--night-muted);
+  --color-night-string: var(--night-string);
+}
+
+:root {
+  color-scheme: light;
+  --paper: #f6f4ef;
+  --paper-2: #efece4;
+  --surface: #fffefb;
+  --ink: #1a1814;
+  --ink-2: #3a3731;
+  --muted: #6e695f;
+  --faint: #a29d92;
+  --line: #e3dfd5;
+  --line-2: #d3cec2;
+  --accent: #e4531b;
+  --accent-ink: #b93d0c;
+  --accent-soft: #fbe8de;
+  --night: #1a1814;
+  --night-ink: #f6f4ef;
+  --night-muted: #8f897d;
+  --night-string: #8fe0b5;
+  --dot: rgb(26 24 20 / 0.14);
+  --shadow: rgb(26 24 20 / 0.35);
+}
+
+.dark {
+  color-scheme: dark;
+  --paper: #12110f;
+  --paper-2: #1c1a17;
+  --surface: #1a1916;
+  --ink: #f1ede4;
+  --ink-2: #d4cfc4;
+  --muted: #a39d91;
+  --faint: #6f6a60;
+  --line: #2b2925;
+  --line-2: #3b3832;
+  --accent: #f0652b;
+  --accent-ink: #ff8f5c;
+  --accent-soft: #3a2116;
+  --night: #0b0a09;
+  --night-ink: #f1ede4;
+  --night-muted: #7d776c;
+  --night-string: #8fe0b5;
+  --dot: rgb(241 237 228 / 0.09);
+  --shadow: rgb(0 0 0 / 0.7);
+
+  /* Status colours (badges, verdict banners, findings): the light shades become dark tints and the
+     dark text shades become light, so every status chip reads well on the dark background. */
+  --color-emerald-50: #10261c;
+  --color-emerald-200: #1f4a37;
+  --color-emerald-300: #2a5e46;
+  --color-emerald-600: #4cc98d;
+  --color-emerald-700: #5fd39a;
+  --color-emerald-800: #7ddcaa;
+  --color-emerald-950: #b6f0d0;
+  --color-red-50: #2c1514;
+  --color-red-200: #5a2523;
+  --color-red-300: #6e2d2a;
+  --color-red-600: #f0756b;
+  --color-red-700: #f28a80;
+  --color-red-800: #f6a097;
+  --color-red-950: #fbc4bd;
+  --color-amber-50: #2a2010;
+  --color-amber-200: #5a4419;
+  --color-amber-300: #6b521f;
+  --color-amber-900: #f5cf7a;
+  --color-amber-950: #f8dc9c;
+  --color-violet-50: #1f1a33;
+  --color-violet-200: #3f3566;
+  --color-violet-300: #4b3f7a;
+  --color-violet-800: #c4b5fd;
+  --color-violet-950: #ddd6fe;
+  --color-sky-50: #0f2230;
+  --color-sky-200: #1f4560;
+  --color-sky-800: #8fd0f5;
 }
 
 html {
   scroll-behavior: smooth;
 }
 
+/* A dot grid behind every page. Sections are transparent so it shows through; cards sit on top. */
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background-color: var(--paper);
+  background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0);
+  background-size: 22px 22px;
+  color: var(--ink);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 ::selection {
-  background: var(--color-accent-soft);
-  color: var(--color-ink);
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
-/* A faint dot grid for the hero background. */
-.dot-grid {
-  background-image: radial-gradient(circle at 1px 1px, rgb(26 24 20 / 0.11) 1px, transparent 0);
+/* The same grid in light dots, for the dark closing band. */
+.dot-grid-night {
+  background-image: radial-gradient(circle at 1px 1px, rgb(241 237 228 / 0.1) 1px, transparent 0);
   background-size: 22px 22px;
 }

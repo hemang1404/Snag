@@ -21,7 +21,7 @@ export function QuestionDemo() {
       <div aria-hidden className="absolute inset-x-6 -bottom-3 h-full rounded-3xl border border-line bg-surface/70" />
       <div aria-hidden className="absolute inset-x-3 -bottom-1.5 h-full rounded-3xl border border-line bg-surface/90" />
 
-      <div className="relative overflow-hidden rounded-3xl border border-line-2 bg-surface text-left shadow-[0_24px_60px_-30px_rgb(26_24_20/0.35)]">
+      <div className="relative overflow-hidden rounded-3xl border border-line-2 bg-surface text-left shadow-[0_24px_60px_-30px_var(--shadow)]">
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">Question 1 of 1</span>
           <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted">
@@ -70,10 +70,10 @@ export function QuestionDemo() {
                 </span>
                 <span className="text-xs text-muted">Your answer becomes a test. It fails on the change.</span>
               </div>
-              <pre className="overflow-x-auto rounded-xl bg-ink p-3.5 font-mono text-[12px] leading-5 text-paper">
-                <span className="text-faint"># Ledger L1: OPTION_1, decided by you</span>{"\n"}
+              <pre className="overflow-x-auto rounded-xl border border-line bg-night p-3.5 font-mono text-[12px] leading-5 text-night-ink">
+                <span className="text-night-muted"># Ledger L1: OPTION_1, decided by you</span>{"\n"}
                 <span className="text-accent">def</span> test_snag_slugify():{"\n"}
-                {"    "}assert slugify(<span className="text-emerald-300">&apos;Piñata&apos;</span>) == <span className="text-emerald-300">&apos;pinata&apos;</span>
+                {"    "}assert slugify(<span className="text-night-string">&apos;Piñata&apos;</span>) == <span className="text-night-string">&apos;pinata&apos;</span>
               </pre>
               <p className="font-mono text-[11px] text-muted">✓ passes on the alternative &nbsp; ✕ fails on the change</p>
             </div>

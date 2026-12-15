@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GITHUB_URL, Wordmark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 /** Layout for the app pages (/app and /check): a slim header over the working area. */
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -17,6 +18,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <nav className="flex items-center gap-1 text-sm">
             <Link href="/app" className="rounded-md px-2.5 py-1.5 text-ink-2 hover:bg-paper-2">Checks</Link>
             <a href={GITHUB_URL} className="rounded-md px-2.5 py-1.5 text-ink-2 hover:bg-paper-2">GitHub</a>
+            <ThemeToggle className="ml-1" />
           </nav>
         </div>
       </header>
