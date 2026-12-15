@@ -1,0 +1,14 @@
+// The web UI on Cloudflare Workers as static assets only (free: no Worker script runs).
+// Build with the API's address, then deploy:
+//   NEXT_PUBLIC_API_URL=https://<user>-snag-api.hf.space npm run build
+//   npx wrangler deploy
+{
+  "name": "snag",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    // /check serves check.html; unknown paths get the exported 404 page.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
