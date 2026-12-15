@@ -56,7 +56,7 @@ def test_full_flow_questions_answers_approval_and_mcp():
             ["list_scenarios", "start_check", "get_check"]  # no answer or approve tool
         started = mcp_tool(c, "start_check", {"scenario_id": "01_regression"})
         cid = started["check_id"]
-        assert started["review_url"].endswith(f"/checks/{cid}")
+        assert started["review_url"].endswith(f"/check?id={cid}")
 
         v = wait_for(c, cid, {"AWAITING_HUMAN"})
         qs = v["state"]["questions"]

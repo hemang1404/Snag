@@ -295,4 +295,4 @@ class Manager:
                 "state": row["state"], "last_event": None}
 
     def review_url(self, check_id: str) -> str:
-        return f"{self.settings.public_url}/checks/{check_id}"
+        return f"{self.settings.public_url}/check?id={check_id}"
