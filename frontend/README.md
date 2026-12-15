@@ -13,8 +13,13 @@ in `SNAG_CORS_ORIGINS` (default `http://localhost:3000`).
 
 ## Pages
 
-- `/`: scenario gallery, a form for a custom diff against a bundled repository, recent checks.
-- `/checks/[id]`: one check, live.
+The site is a static export (`output: "export"`), so it can be served from any static host. Every
+page talks to the API from the browser.
+
+- `/`: the landing page. What Snag does, a clickable replay of one real question (scenario 03),
+  how it works, the verdicts and what each one doesn't mean, and buttons that start a scenario.
+- `/app`: scenario gallery, a form for a custom diff against a bundled repository, recent checks.
+- `/check?id=…`: one check, live.
   - **Progress:** the pipeline stages, with every event under the stage it happened in: test runs,
     integrity findings, alternatives tried, and each agent step (thinking, tool call with its
     arguments and result, budget notices, final summary).
@@ -31,8 +36,16 @@ in `SNAG_CORS_ORIGINS` (default `http://localhost:3000`).
 - `src/lib/useCheck.ts` opens an `EventSource` on `/api/checks/{id}/events`. The server replays the
   whole log, and the browser resumes with `Last-Event-ID` after a dropped connection. Key events
   trigger a refetch of the projected state (`GET /api/checks/{id}`).
-- All data is fetched in the browser; the check page is a client component inside a `Suspense`
-  boundary, so the static shell renders a skeleton (required by Cache Components for runtime params).
+- All data is fetched in the browser. The check page reads its id with `useSearchParams` inside a
+  `Suspense` boundary, so the exported HTML renders a skeleton until the browser has the id.
+
+## Design
+
+Colours and fonts are Tailwind theme tokens in `src/app/globals.css`: warm paper backgrounds
+(`bg-paper`, `bg-surface`), near-black ink (`text-ink`, `text-muted`), hairlines (`border-line`) and
+one accent (`text-accent`). Headlines use Instrument Serif (`font-serif`), body text Geist and code
+Geist Mono. The landing page (`src/components/landing/`) and the app pages share the components in
+`src/components/ui.tsx`, so both follow the same tokens.
 - **Blinding:** until the questions are answered, the progress feed shows only how many behaviour
   differences were found, and hides agent tool results and notes, because those say which version
   produced which output. The API hides the same information in the question itself.
