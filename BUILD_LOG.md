@@ -118,3 +118,27 @@ Added `frontend/`: Next.js 16 (App Router, Cache Components), TypeScript, Tailwi
   falls back to IPv4). The default is now `127.0.0.1`.
 - "Nothing suspicious" appeared while the tests were still being checked, and on checks stopped
   before the integrity stage finished. It now waits for that stage to complete.
+
+## 2026-12-15: Gemini provider, live agent eval, README
+
+### Decisions
+- Added Gemini behind the same model interface as Claude, so the agent loop, limits and UI didn't
+  change. The adapter sends each Gemini turn back exactly as received, because Gemini rejects a
+  follow-up request whose tool calls have lost their thought signatures.
+- No Gemini prices are hard-coded (several change on 2027-01-01). The price comes from `AGENT_PRICE`;
+  without it, cost is over-estimated so the per-check dollar cap errs on the safe side.
+- Kept the agent's extra questions as they are for now, and documented them as a limitation.
+
+### Eval
+- Live run, Gemini 3.8 Flash, 8 scenarios x 3 runs: 24/24 expected verdicts, $0.72, 0 errors in 177
+  tool calls. In scenario 03 the agent found the Unicode-normalisation alternative unaided every time.
+- Miss: on scenarios where nothing is wrong (07 most clearly) the agent adds 1-2 questions that don't
+  change the verdict. The eval now records the no-agent question count so this shows directly.
+
+### Bugs found while building (AI-written)
+- `list_models()` created the Gemini client inline, so it was garbage-collected while its pager was
+  still fetching pages: "Cannot send a request, as the client has been closed". Fixed by holding a
+  reference for the duration of the loop. Caught on the first real call; the fake-client tests
+  couldn't see it.
+- The HTTP end-to-end script treated `201 Created` from `POST /api/checks` as a failure, and its SSE
+  reader looked for an `event:` field the server doesn't send. Both caught on the first run.
