@@ -181,3 +181,21 @@ Added `frontend/`: Next.js 16 (App Router, Cache Components), TypeScript, Tailwi
 - A question about `10**26 * 30` crashed LangGraph's checkpoint: MessagePack has no integers past 64 bits.
 - My own hand check called the `math.log` rewrite behaviour-preserving after trying exact powers of 1000.
   Snag tried `10**24 - 1` and showed it wasn't.
+
+## 2026-12-17: tracing and deployment
+
+### Decisions
+- Langfuse traces are named per check and every stage records a short summary of what it found, after
+  the first real traces showed bare stage names and "undefined" outputs. Snag's key is an Application key:
+  it can send traces but not read them.
+- Hosting moved from Hugging Face to Render: creating the Docker Space returned 402, since free Docker
+  Spaces now need a PRO plan. Render's free web service builds the same Dockerfile with no card. The UI is
+  static assets on Cloudflare Workers.
+- Free Render services sleep after 15 idle minutes, so a GitHub Action pings the API every 10 minutes
+  (scheduled runs start late, so 14½ would miss) from 09:00 to 03:00 India time. Pinging every 30 minutes
+  was considered and rejected: the service would sleep half the time. The night pause keeps usage near 560
+  of the 750 free hours.
+
+### Checked on the live site
+- Scenario 03 end to end: question after about a minute, answer, verified test, `DEFECT_FOUND`, approval and
+  patch export, 97 s in total on 0.1 CPU. CORS allows only the UI's origin; the MCP endpoint answers.
