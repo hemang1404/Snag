@@ -15,6 +15,7 @@
 </p>
 
 <p>
+  <b><a href="https://snag.hemangsharrma.workers.dev">Live demo</a></b> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#the-investigator-agent">The agent</a> ·
@@ -23,6 +24,9 @@
   <a href="#design-decisions-and-trade-offs">Trade-offs</a> ·
   <a href="#limitations">Limitations</a>
 </p>
+
+<p><sub>The demo runs the bundled scenarios with the agent replaying a recorded run. It's on free hosting:
+the first check after a quiet spell can take a minute to start, and a check takes 1–2 minutes.</sub></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/landing-dark.png">
@@ -223,8 +227,11 @@ writing the Unicode-normalisation version.
 The API server also serves an MCP endpoint at `/mcp` (streamable HTTP):
 
 ```bash
-claude mcp add --transport http snag http://localhost:8000/mcp
+claude mcp add --transport http snag http://localhost:8000/mcp                  # local
+claude mcp add --transport http snag https://snag-api-l454.onrender.com/mcp     # the live demo
 ```
+
+The live endpoint accepts bundled scenarios only.
 
 | MCP tool | What it does |
 |---|---|
@@ -381,8 +388,12 @@ question is extra work. Results without the agent (2026-12-17):
 - **Sandboxes:** a local runner for development and a Docker sandbox with no network and CPU and memory
   limits, behind one interface so a hosted sandbox can be added. The public demo runs only bundled
   scenarios, because a pasted diff is arbitrary code and the hosted container is the sandbox.
-- **Free hosting:** the API as a Docker Hugging Face Space and the UI as a static site on Cloudflare
-  ([`deploy/`](deploy)). The public demo replays the recorded agent run, so visits cost nothing.
+- **Free hosting:** the API as a free Render web service built from the Dockerfile
+  ([`render.yaml`](render.yaml)) and the UI as static assets on Cloudflare Workers. Hugging Face was the
+  first choice, but free Docker Spaces now need a PRO plan. The public demo replays the recorded agent
+  run, so visits cost nothing. A scheduled GitHub Action pings the API every 10 minutes from 09:00 to
+  03:00 India time, because a free Render service sleeps after 15 idle minutes; that keeps it within the
+  750 free hours a month.
 
 ## Limitations
 
@@ -397,7 +408,8 @@ question is extra work. Results without the agent (2026-12-17):
   refactor and off-interface kinds; questions about genuinely ambiguous inputs remain.
 - **Type aliases and untyped functions get weaker input generation.** Inputs then come from the tests and
   their perturbations; with too few, the verdict is `INCONCLUSIVE`.
-- **The public demo keeps no history:** the free Space's disk resets on restart.
+- **The public demo keeps no history, and it's slow:** the free instance has 0.1 CPU and no persistent
+  disk, so a check takes 1–2 minutes and past checks vanish on restart.
 
 ## Project layout
 
@@ -415,7 +427,7 @@ backend/
   tests/           110 tests: unit tests plus every scenario end to end, no real model calls
 frontend/          Next.js 16 app: landing page, /app, /check (static export)
 scenarios/         the 8 scenarios and the demo libraries they change
-deploy/            Hugging Face Space (API) and Cloudflare (UI) configs
+deploy/            the API's Dockerfile and a Hugging Face Space script (render.yaml is at the root)
 ```
 
 <details>
@@ -440,6 +452,15 @@ docker build -t snag-sandbox:latest backend/snag/sandbox
 Langfuse tracing turns on when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set (plus
 `LANGFUSE_BASE_URL` for the US region). An **Application** key is enough: Snag only sends traces. Each check
 is one trace, with a span per stage, a generation per model call (tokens and cost) and a span per tool call.
+
+**Deploying.** The API redeploys on Render with every push to `main` ([`render.yaml`](render.yaml)). The UI is
+built with the API's address and published to Cloudflare:
+
+```powershell
+cd frontend; $env:NEXT_PUBLIC_API_URL = "https://snag-api-l454.onrender.com"; npm run build; npx wrangler deploy
+```
+
+The keep-awake workflow reads the API address from the repository variable `SNAG_API_URL`.
 
 </details>
 
