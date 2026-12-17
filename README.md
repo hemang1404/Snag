@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/snag-wordmark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/snag-wordmark.svg">
-    <img src="docs/assets/snag-wordmark.svg" alt="SNAG" width="420">
+    <img src="docs/assets/snag-wordmark.svg" alt="Snag" width="260">
   </picture>
 </p>
 
