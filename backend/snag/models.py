@@ -136,6 +136,16 @@ class IntegrityFinding(BaseModel):
     acknowledged: bool | None = None  # only for NEEDS_ACK
 
 
+class QuestionContext(BaseModel):
+    """What someone who hasn't read the code needs to answer a question. Neutral on purpose:
+    nothing here says which option is the change."""
+
+    function: str  # e.g. "slugify"
+    file: str
+    used_by: list[str] = []  # call sites outside the tests: "blog/urls.py:12 in post_url"
+    tested_with: list[str] = []  # calls the tests already make: "slugify('Café Crème')"
+
+
 class Question(BaseModel):
     id: str
     cluster_id: str
@@ -149,6 +159,7 @@ class Question(BaseModel):
     option_2_side: str
     cluster_size: int = 1
     ai_note: str | None = None
+    context: QuestionContext | None = None
 
 
 AnswerChoice = Literal["OPTION_1", "OPTION_2", "BOTH_ACCEPTABLE", "NEITHER", "INPUT_INVALID", "NOT_SURE"]

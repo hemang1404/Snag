@@ -50,6 +50,46 @@ def module_name(rel: str) -> str:
     return ".".join(parts)
 
 
+def find_callers(root: Path, qualname: str, defined_in: str, limit: int = 3, max_files: int = 2000) -> list[str]:
+    """Where the code (not the tests) calls `qualname`, as "path:line in caller". Matches by the
+    last name part, so a same-named function elsewhere can show up: it's context for a reader,
+    not analysis."""
+    name = qualname.rsplit(".", 1)[-1]
+    found: list[str] = []
+    for i, rel in enumerate(iter_files(root)):
+        if i >= max_files or len(found) >= limit:
+            break
+        if not is_source_file(rel):
+            continue
+        try:
+            tree = ast.parse((root / rel).read_text(encoding="utf-8"))
+        except (SyntaxError, UnicodeDecodeError, ValueError):
+            continue
+        for caller, node in _calls_with_owner(tree):
+            f = node.func
+            called = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+            if called != name or (rel == defined_in and caller.rsplit(".", 1)[-1] == name):
+                continue
+            found.append(f"{rel}:{node.lineno} in {caller or 'module code'}")
+            if len(found) >= limit:
+                break
+    return found
+
+
+def _calls_with_owner(tree: ast.Module):
+    """Every call in the module with the qualified name of the function containing it."""
+    stack: list[tuple[ast.AST, str]] = [(tree, "")]
+    while stack:
+        node, owner = stack.pop()
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                stack.append((child, f"{owner}.{child.name}" if owner else child.name))
+            else:
+                if isinstance(child, ast.Call):
+                    yield owner, child
+                stack.append((child, owner))
+
+
 def junit_classname(rel: str) -> str:
     return PurePosixPath(rel).with_suffix("").as_posix().replace("/", ".")
 

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from snag.core import alternatives as altgen
-from snag.core.astutil import (changed_functions, changed_line_numbers, functions_in, is_test_file,
+from snag.core.astutil import (call_source, changed_functions, find_callers, changed_line_numbers, functions_in, is_test_file,
                                iter_files, literal_calls, normalized_dump, spec_key)
 from snag.core.cluster import mark_pinned, select_questions
 from snag.core.compare import describe, differ, reliable, signature
@@ -23,7 +23,7 @@ from snag.core.testgen import compile_tests, evidence_hash
 from snag.core.verdict import make_report
 from snag.integrity import checks
 from snag.models import (Alternative, Answer, CallSpec, CheckState, CheckStatus, Difference,
-                         IntegrityFinding, LedgerEntry, Observation, Severity, TaskType)
+                         IntegrityFinding, LedgerEntry, Observation, Severity, TaskType, QuestionContext)
 from snag.pipeline.workspace import Workspace
 from snag.sandbox.base import Sandbox
 from snag.sandbox.driver_runner import generate_inputs, run_inputs
@@ -369,7 +369,28 @@ def cluster(ctx: Ctx) -> None:
     mark_pinned(s)
     select_questions(s, ctx.config.max_questions)
     for q in s.questions:
+        q.context = question_context(ctx, q)
         ctx.emit("question", public_question(q))
+
+
+def question_context(ctx: Ctx, q) -> QuestionContext | None:
+    """Where the function is used and what the tests already try, for a reader new to the code."""
+    fn = next((f for f in ctx.state.functions if f.id == q.function_id), None)
+    if fn is None:
+        return None
+    try:
+        used_by = find_callers(ctx.ws.h("p1"), fn.qualname, fn.file)
+    except OSError:
+        used_by = []
+    tested, seen = [], set()
+    for spec in ctx.state.test_literal_calls.get(fn.id, []):
+        text = call_source(fn.qualname, spec)
+        if text not in seen and text != q.call and len(text) <= 120:
+            seen.add(text)
+            tested.append(text)
+        if len(tested) >= 3:
+            break
+    return QuestionContext(function=fn.qualname, file=fn.file, used_by=used_by, tested_with=tested)
 
 
 def public_question(q) -> dict:

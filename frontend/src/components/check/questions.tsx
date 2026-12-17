@@ -95,6 +95,7 @@ export function Questions({ state, checkId, onSubmitted }:
           </div>
         ))}
         {error && <ErrorBox>{error}</ErrorBox>}
+        {state.questions.length > 0 && <AskSomeone state={state} />}
         <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
           <label className="text-sm">
             <span className="mb-1 block text-muted">Your name (recorded with each decision)</span>
@@ -116,6 +117,18 @@ function QuestionCard({ n, q, choice, expected, onChoice, onExpected }: {
     <fieldset className="space-y-3">
       <legend className="text-sm text-muted">Question {n}</legend>
       <p className="text-sm">What should <Code>{q.call}</Code> do?</p>
+      {q.context && (q.context.used_by.length > 0 || q.context.tested_with.length > 0) && (
+        <dl className="space-y-1 text-xs leading-5 text-muted">
+          {q.context.used_by.length > 0 && (
+            <div><dt className="inline">Used in </dt>
+              <dd className="inline font-mono">{q.context.used_by.join(" · ")}</dd></div>
+          )}
+          {q.context.tested_with.length > 0 && (
+            <div><dt className="inline">The tests already try </dt>
+              <dd className="inline font-mono">{q.context.tested_with.join(" · ")}</dd></div>
+          )}
+        </dl>
+      )}
       <div className="grid gap-2 sm:grid-cols-2">
         <OptionBox label="Option 1" o={q.option_1} picked={choice === "OPTION_1"} />
         <OptionBox label="Option 2" o={q.option_2} picked={choice === "OPTION_2"} />
@@ -143,6 +156,30 @@ function QuestionCard({ n, q, choice, expected, onChoice, onExpected }: {
         <p className="text-xs text-muted">This input stands for {q.cluster_size} similar differences.</p>
       )}
     </fieldset>
+  );
+}
+
+/** The questions as a short message, for someone who knows what the code should do. */
+function AskSomeone({ state }: { state: CheckState }) {
+  const [copied, setCopied] = useState(false);
+  const message = () => [
+    "Snag needs a decision about a code change. The tests accept both answers, so only a person can say.",
+    ...(state.task_description ? ["", `The change was meant to: ${state.task_description.trim()}`] : []),
+    ...state.questions.flatMap((q, i) => [
+      "", `${i + 1}. What should ${q.call} do?`,
+      `   Option 1: ${describeObs(q.option_1)}`, `   Option 2: ${describeObs(q.option_2)}`,
+    ]),
+    "", `Answer here: ${window.location.href}`,
+  ].join("\n");
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-paper-2/60 px-3 py-2 text-sm">
+      <span className="text-muted">Not the right person to decide? Send the questions to whoever asked for the change.</span>
+      <Button variant="secondary" onClick={async () => {
+        await navigator.clipboard.writeText(message());
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }}>{copied ? "Copied" : "Copy questions"}</Button>
+    </div>
   );
 }
 

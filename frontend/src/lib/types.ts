@@ -75,6 +75,14 @@ export interface Alternative {
   rationale?: string | null;
 }
 
+/** What a reader new to the code needs to answer. Neutral: it never says which option is the change. */
+export interface QuestionContext {
+  function: string;
+  file: string;
+  used_by: string[];
+  tested_with: string[];
+}
+
 export interface Question {
   id: string;
   function_id: string;
@@ -85,6 +93,7 @@ export interface Question {
   option_1_side?: string; // only after the question is answered
   option_2_side?: string;
   cluster_size: number;
+  context?: QuestionContext | null;
 }
 
 export interface Answer {
