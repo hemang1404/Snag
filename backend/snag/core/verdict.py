@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from snag.core.cluster import OFF_INTERFACE, REFACTOR_CONTRACT
 from snag.models import CheckState, Report, Severity, TaskType, VerdictKind
 
 DECIDED = {"OPTION_1", "OPTION_2", "BOTH_ACCEPTABLE", "NEITHER", "INPUT_INVALID"}
@@ -66,6 +67,12 @@ def decide(state: CheckState) -> tuple[VerdictKind, list[str]]:
             and not any(d.kind == "delta" for d in state.differences):
         return VerdictKind.INCONCLUSIVE, ["NO_BEHAVIOUR_CHANGE_FOUND"]
 
+    by_contract = sum(1 for d in state.differences if d.pinned_reason == REFACTOR_CONTRACT)
+    off_iface = sum(1 for d in state.differences if (d.pinned_reason or "").startswith(OFF_INTERFACE))
+    if by_contract:
+        reasons.append(f"SETTLED_BY_REFACTOR_CONTRACT:{by_contract}")
+    if off_iface:
+        reasons.append(f"SETTLED_OFF_INTERFACE:{off_iface}")
     return VerdictKind.NO_GAPS_FOUND, reasons
 
 
