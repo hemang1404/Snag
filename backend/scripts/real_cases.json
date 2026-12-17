@@ -1,0 +1,108 @@
+{
+  "regressions": [
+    {
+      "name": "humanize",
+      "repo": "https://github.com/python-humanize/humanize",
+      "bad": "fb61d5aae902e4526cd733a90d7a96ecded11b0e",
+      "fixed": "2968d44280a68f775db73ddeb2f2fc6c05edac84",
+      "task_type": "refactor",
+      "task": "Automated pre-commit update: apply the linters' automatic fixes (f-string rewrites). Behaviour must not change.",
+      "example_call": "naturalsize(1.5) and naturalsize(1.0)",
+      "description": "A pre-commit bot rewrote '%d Bytes' % bytes_ as f'{bytes_} Bytes'. %d truncates floats and an f-string does not, so naturalsize(1.5) went from '1 Bytes' to '1.5 Bytes' and naturalsize(1.0) from '1 Byte' to '1.0 Byte'. The tests passed; it was fixed in two later commits.",
+      "evidence": "Fixed by 11e62ee 'Fix regression in naturalsize for float' and 2968d44 'Fix regression in naturalsize for float and str (#250)'",
+      "generated": {
+        "humanize/_version.py": "__version__ = '0.0.0'\n"
+      },
+      "skip": [
+        "tests/test_time.py",
+        "tests/test_i18n.py",
+        "tests/test_benchmarks.py"
+      ],
+      "skip_reason": "need freezegun or a benchmark plugin, which aren't installed; they cover the time functions and timing, which these commits don't change"
+    },
+    {
+      "name": "humanize",
+      "repo": "https://github.com/python-humanize/humanize",
+      "generated": {
+        "humanize/_version.py": "__version__ = '0.0.0'\n"
+      },
+      "skip": [
+        "tests/test_time.py",
+        "tests/test_i18n.py",
+        "tests/test_benchmarks.py"
+      ],
+      "skip_reason": "need freezegun or a benchmark plugin, which aren't installed; they cover the time functions and timing, which these commits don't change",
+      "bad": "38c9968",
+      "fixed": "ca892b3",
+      "example_call": "intword(10**24 - 1)",
+      "bad_output": "'1000.0 sextillion'",
+      "fixed_output": "'1.0 septillion'",
+      "description": "'Fix plural form for intword and improve performance' changed the rounding-carry check to compare in floating point, which silently fails above about 10**22, so 10**24 - 1 printed as '1000.0 sextillion'. Fixed ten months later.",
+      "evidence": "Fixed by ca892b3 'Fix intword() rounding carry for very large numbers (#346)'"
+    }
+  ],
+  "correct_fixes": [
+    {
+      "name": "inflection",
+      "repo": "https://github.com/jpvanhal/inflection",
+      "commit": "9326e91",
+      "description": "parameterize(): treat the separator as literal text instead of a regex replacement template."
+    },
+    {
+      "name": "inflection",
+      "repo": "https://github.com/jpvanhal/inflection",
+      "commit": "9060778",
+      "description": "titleize(): keep ordinal suffixes lowercase ('2ND PART' -> '2nd Part')."
+    },
+    {
+      "name": "inflection",
+      "repo": "https://github.com/jpvanhal/inflection",
+      "commit": "f065930",
+      "description": "camelize(): handle the empty string when uppercase_first_letter is False."
+    },
+    {
+      "name": "humanize",
+      "repo": "https://github.com/python-humanize/humanize",
+      "generated": {
+        "humanize/_version.py": "__version__ = '0.0.0'\n"
+      },
+      "skip": [
+        "tests/test_time.py",
+        "tests/test_i18n.py",
+        "tests/test_benchmarks.py"
+      ],
+      "skip_reason": "need freezegun or a benchmark plugin, which aren't installed; they cover the time functions and timing, which these commits don't change",
+      "commit": "984526c",
+      "description": "intcomma(): stop overflowing on Python integers too large for a float (10**400)."
+    },
+    {
+      "name": "humanize",
+      "repo": "https://github.com/python-humanize/humanize",
+      "generated": {
+        "humanize/_version.py": "__version__ = '0.0.0'\n"
+      },
+      "skip": [
+        "tests/test_time.py",
+        "tests/test_i18n.py",
+        "tests/test_benchmarks.py"
+      ],
+      "skip_reason": "need freezegun or a benchmark plugin, which aren't installed; they cover the time functions and timing, which these commits don't change",
+      "commit": "bb99238",
+      "task_type": "refactor",
+      "task": "Optimize the naturalsize algorithm by using math.log. Behaviour must not change.",
+      "description": "naturalsize(): a performance rewrite (math.log instead of a loop). Unannounced, it also changed output just below large unit boundaries through float rounding: naturalsize(10**15 - 1) went from '1000.0 TB' to '1.0 PB'. An improvement the project kept, but not one its tests or commit message mention."
+    },
+    {
+      "name": "boltons",
+      "repo": "https://github.com/mahmoud/boltons",
+      "commit": "766b554",
+      "description": "bytes2human(): roll over to the next unit at exact powers of 1024 (1024 -> '1K', not '1024B')."
+    },
+    {
+      "name": "boltons",
+      "repo": "https://github.com/mahmoud/boltons",
+      "commit": "1e61524",
+      "description": "singularize(): stop turning singular words ending in 'ss' into 'glas', 'bos'."
+    }
+  ]
+}

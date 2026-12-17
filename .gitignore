@@ -13,3 +13,4 @@ node_modules/
 
 # Agent eval results (backend/scripts/eval_agent.py)
 eval_results/
+backend/.real_repos/
