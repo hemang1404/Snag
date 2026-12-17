@@ -148,10 +148,17 @@ def integrity(ctx: Ctx) -> None:
 
     # Collection: tests that existed before must still run, unless the diff deleted them.
     vanished = []
+    # pytest names parametrized cases after their values (test_x[1-a]), so editing a value in the test
+    # file renames the case. That is an edit to the tests (reported as EXISTING_TESTS_MODIFIED), not a
+    # test that stopped running. A case missing from a test file the change didn't touch (deselected
+    # through conftest, say) still counts.
+    ran_bases = {t.split("[", 1)[0] for t in p1.ids}
     for tid in sorted(base.ids - p1.ids):
         cls, name = tid.split("::", 1)
         rel = cls.split(".")
         rel_path = "/".join(rel) + ".py"
+        if "[" in tid and tid.split("[", 1)[0] in ran_bases and rel_path in ws.changed_files:
+            continue
         src = ws.read("p1h", rel_path)
         if src and name.split("[")[0] in {q.split(".")[-1] for q in functions_in(src)}:
             vanished.append(tid)
@@ -178,8 +185,10 @@ def integrity(ctx: Ctx) -> None:
             title="No test fails without the change",
             detail="Every test passes on the code before the change too, so the test suite doesn't show that "
                    "the change does anything."))
+    # Parametrized tests run as test_x[a-b]; their calls are recorded under test_x.
+    fixing_ids = set(fixing) | {t.split("[", 1)[0] for t in fixing}
     for fid, calls in ctx.calls_by_test.items():
-        s.fix_test_calls[fid] = [c for tid, c in calls if tid in fixing]
+        s.fix_test_calls[fid] = [c for tid, c in calls if tid in fixing_ids]
 
 
 # ------------------------------------------------------------------ floor

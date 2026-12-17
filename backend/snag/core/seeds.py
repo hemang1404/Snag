@@ -71,7 +71,39 @@ def dedupe(specs: list[CallSpec], cap: int | None = None) -> list[CallSpec]:
 
 
 def floor_inputs(seeds: list[CallSpec], generated: list[CallSpec], cap: int = 60) -> list[CallSpec]:
-    """Seeds first, then their perturbations, then generated inputs; deterministic order."""
+    """Seeds, their perturbations and generated inputs, sharing the cap fairly; deterministic order.
+
+    A large test table must not crowd out the other sources: on humanize, 60 integer seeds from the
+    tests left no room for the floats that exposed a real regression. Each source gets an equal share,
+    unused share goes to the others, and a source larger than its share is sampled evenly.
+    """
     seeds = dedupe(seeds)
-    perturbed = [p for s in seeds for p in perturbations(s)]
-    return dedupe(seeds + perturbed + generated, cap)
+    seen = {spec_key(x) for x in seeds}
+    perturbed = [p for p in dedupe([p for s in seeds for p in perturbations(s)]) if spec_key(p) not in seen]
+    seen |= {spec_key(x) for x in perturbed}
+    generated = [g for g in dedupe(generated) if spec_key(g) not in seen]
+    sources = [seeds, perturbed, generated]
+    alloc = _fair_shares([len(x) for x in sources], cap)
+    return dedupe([x for src, n in zip(sources, alloc) for x in _spread(src, n)], cap)
+
+
+def _fair_shares(sizes: list[int], cap: int) -> list[int]:
+    alloc, left, open_ = [0] * len(sizes), cap, [i for i, n in enumerate(sizes) if n]
+    while left > 0 and open_:
+        share = max(1, left // len(open_))
+        for i in list(open_):
+            take = min(share, sizes[i] - alloc[i], left)
+            alloc[i] += take
+            left -= take
+            if alloc[i] == sizes[i]:
+                open_.remove(i)
+            if left == 0:
+                break
+    return alloc
+
+
+def _spread(items: list, n: int) -> list:
+    """n items taken evenly across the list (all of it when it is short enough)."""
+    if n >= len(items):
+        return items
+    return [items[i * len(items) // n] for i in range(n)]

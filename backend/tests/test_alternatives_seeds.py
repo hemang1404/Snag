@@ -57,3 +57,21 @@ def test_perturbations_are_deterministic_and_deduped():
     assert inputs[0] == seed
     assert len(inputs) == len({str(i.model_dump()) for i in inputs})
     assert CallSpec(args=["45", 2]) in inputs  # dropping the unit gives the bare number
+
+
+def test_a_large_test_table_does_not_crowd_out_generated_inputs():
+    """humanize: 60+ integer seeds from the tests left no room for the floats that exposed a regression."""
+    seeds = [CallSpec(args=[i]) for i in range(200)]
+    generated = [CallSpec(args=[i + 0.5]) for i in range(10)]
+    inputs = floor_inputs(seeds, generated, cap=60)
+    assert len(inputs) == 60
+    assert all(g in inputs for g in generated)                    # every generated input gets in
+    picked = [x.args[0] for x in inputs if x in seeds]
+    assert min(picked) == 0 and max(picked) > 150                 # seeds sampled across the table
+
+
+def test_small_sources_are_kept_whole():
+    seeds = [CallSpec(args=[1]), CallSpec(args=[2])]
+    generated = [CallSpec(args=[f"s{i}"]) for i in range(5)]
+    inputs = floor_inputs(seeds, generated, cap=60)
+    assert all(x in inputs for x in seeds + generated)

@@ -75,6 +75,14 @@ def tests_dir(root: Path) -> str:
             paths = [tp] if isinstance(tp, str) else list(tp or [])
         except tomllib.TOMLDecodeError:
             pass
+    # Projects often list the package first (for doctests) and the tests after it, e.g.
+    # testpaths = ["inflection", "test_inflection.py"]: use the entry that holds test files.
+    for p in paths:
+        path = root / p
+        if path.is_file() and is_test_file(p):
+            return PurePosixPath(p).parent.as_posix()
+        if path.is_dir() and any(is_test_file(f"{p}/{f}") for f in iter_files(path)):
+            return p.rstrip("/")
     if paths and (root / paths[0]).is_dir():
         return paths[0]
     return "tests" if (root / "tests").is_dir() else "."
@@ -171,30 +179,157 @@ def changed_functions(p0: Path, p1: Path, files: list[str]) -> list[ChangedFunct
 
 # ---------------------------------------------------------------- test literals
 
+MAX_PARAM_SETS = 64
+_UNSET = object()
+
+
+def _literal(node: ast.AST, consts: dict, bound: dict):
+    """The value of a literal, a module-level constant, or a parametrize-bound name; _UNSET if neither."""
+    if isinstance(node, ast.Name):
+        if node.id in bound:
+            return bound[node.id]
+        if node.id in consts:
+            return consts[node.id]
+    try:
+        return ast.literal_eval(node)
+    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+        pass
+    return _fold(node, consts, bound)
+
+
+_FOLD_OPS = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b,
+             ast.Pow: lambda a, b: a ** b, ast.FloorDiv: lambda a, b: a // b, ast.Div: lambda a, b: a / b}
+
+
+def _fold(node: ast.AST, consts: dict, bound: dict):
+    """Constant arithmetic on numbers, e.g. 10**24 - 1 or -(2**63), within size limits (also inside
+    lists and tuples, as in parametrize rows)."""
+    if isinstance(node, (ast.List, ast.Tuple)):
+        vals = [_literal(e, consts, bound) for e in node.elts]
+        if any(v is _UNSET for v in vals) or any(isinstance(e, ast.Starred) for e in node.elts):
+            return _UNSET
+        return vals if isinstance(node, ast.List) else tuple(vals)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+        v = _literal(node.operand, consts, bound)
+        return (-v if isinstance(node.op, ast.USub) else v) if _is_num(v) else _UNSET
+    if isinstance(node, ast.BinOp) and type(node.op) in _FOLD_OPS:
+        a, b = _literal(node.left, consts, bound), _literal(node.right, consts, bound)
+        if not (_is_num(a) and _is_num(b)):
+            return _UNSET
+        if isinstance(node.op, ast.Pow) and (abs(b) > 1000 or (isinstance(a, int) and abs(a) > 10**6)):
+            return _UNSET
+        try:
+            v = _FOLD_OPS[type(node.op)](a, b)
+        except (ArithmeticError, ValueError):
+            return _UNSET
+        return v if _is_num(v) and (not isinstance(v, int) or v.bit_length() <= 4096) else _UNSET
+    return _UNSET
+
+
+def _is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _module_consts(tree: ast.Module) -> dict:
+    """Module-level NAME = <literal> assignments (parametrize tables often live there)."""
+    consts = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name, value = node.targets[0].id, node.value
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
+            name, value = node.target.id, node.value
+        else:
+            continue
+        v = _literal(value, consts, {})
+        if v is not _UNSET:
+            consts[name] = v
+    return consts
+
+
+def _param_rows(values: ast.AST, consts: dict) -> list:
+    whole = _literal(values, consts, {})
+    if whole is not _UNSET:
+        return list(whole) if isinstance(whole, (list, tuple)) else []
+    if not isinstance(values, (ast.List, ast.Tuple)):
+        return []
+    rows = []
+    for elt in values.elts:  # row by row, so one non-literal row (or pytest.param marks) doesn't lose the rest
+        if isinstance(elt, ast.Call) and getattr(elt.func, "attr", None) == "param":
+            vals = [_literal(a, consts, {}) for a in elt.args]
+            if _UNSET not in vals:
+                rows.append(tuple(vals) if len(vals) != 1 else vals[0])
+            continue
+        v = _literal(elt, consts, {})
+        if v is not _UNSET:
+            rows.append(v)
+    return rows
+
+
+def _param_sets(fn: ast.AST, consts: dict) -> list[dict]:
+    """Every combination of @pytest.mark.parametrize values, as name -> value (capped)."""
+    sets: list[dict] = [{}]
+    for dec in getattr(fn, "decorator_list", []):
+        if not (isinstance(dec, ast.Call) and getattr(dec.func, "attr", None) == "parametrize" and len(dec.args) >= 2):
+            continue
+        names = _literal(dec.args[0], consts, {})
+        if isinstance(names, str):
+            names = [n.strip() for n in names.split(",") if n.strip()]
+        if not isinstance(names, (list, tuple)) or not all(isinstance(n, str) for n in names):
+            continue
+        rows = []
+        for row in _param_rows(dec.args[1], consts):
+            row = (row,) if len(names) == 1 else row
+            if isinstance(row, (list, tuple)) and len(row) == len(names):
+                rows.append(dict(zip(names, row)))
+        if rows:
+            sets = [{**s, **r} for s in sets for r in rows][:MAX_PARAM_SETS]
+    return sets
+
+
 def literal_calls(test_source: str, test_rel: str, fname: str) -> list[tuple[str, CallSpec]]:
-    """(test id, call) for every call to `fname` in test functions whose arguments are all literals."""
+    """(test id, call) for every call to `fname` in test functions whose arguments are all known values.
+
+    Known values are literals, module-level literal constants, and names bound by
+    @pytest.mark.parametrize. A parametrized test's id is given without its [params] part.
+    """
     try:
         tree = ast.parse(test_source)
     except SyntaxError:
         return []
     base = junit_classname(test_rel)
+    consts = _module_consts(tree)
     found: list[tuple[str, CallSpec]] = []
 
     def visit_test(fn: ast.AST, test_id: str) -> None:
+        param_sets = _param_sets(fn, consts)
+        seen = set()
         for node in ast.walk(fn):
             if not isinstance(node, ast.Call):
                 continue
             f = node.func
             name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
-            if name != fname or any(isinstance(a, ast.Starred) for a in node.args) \
-                    or any(k.arg is None for k in node.keywords):
+            if name != fname or any(k.arg is None for k in node.keywords):
                 continue
-            try:
-                args = [encode_input(ast.literal_eval(a)) for a in node.args]
-                kwargs = {k.arg: encode_input(ast.literal_eval(k.value)) for k in node.keywords}
-            except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError, Unencodable):
-                continue
-            found.append((test_id, CallSpec(args=args, kwargs=kwargs)))
+            for bound in param_sets:
+                args = []
+                for a in node.args:  # f(*test_args) with test_args bound to a list by parametrize
+                    if isinstance(a, ast.Starred):
+                        v = _literal(a.value, consts, bound)
+                        args.extend(v if isinstance(v, (list, tuple)) else [_UNSET])
+                    else:
+                        args.append(_literal(a, consts, bound))
+                kwargs = {k.arg: _literal(k.value, consts, bound) for k in node.keywords}
+                if _UNSET in args or _UNSET in kwargs.values():
+                    continue
+                try:
+                    spec = CallSpec(args=[encode_input(a) for a in args],
+                                    kwargs={k: encode_input(v) for k, v in kwargs.items()})
+                except (Unencodable, TypeError, ValueError, RecursionError):
+                    continue
+                key = spec_key(spec)
+                if key not in seen:
+                    seen.add(key)
+                    found.append((test_id, spec))
 
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):

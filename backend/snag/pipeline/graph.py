@@ -100,6 +100,23 @@ def _cluster(ctx: stages.Ctx) -> None:
         ctx.emit("status", {"status": CheckStatus.AWAITING_HUMAN.value})
 
 
+def _checkpoint_safe(obj):
+    """The checkpointer stores interrupt payloads as MessagePack, which has no integers beyond 64 bits.
+
+    Inputs can be that large (humanize's tests call intword(10**101)), so they go in as decimal
+    strings. The payload is informational: Snag reads questions from its own state, not from here.
+    """
+    if isinstance(obj, bool):
+        return obj
+    if isinstance(obj, int) and not -(2**63) <= obj < 2**64:
+        return str(obj)
+    if isinstance(obj, dict):
+        return {k: _checkpoint_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_checkpoint_safe(v) for v in obj]
+    return obj
+
+
 def human(state: GState) -> dict:
     ctx = _CTX[state["check_id"]]
     s = ctx.state
@@ -108,7 +125,7 @@ def human(state: GState) -> dict:
         "acknowledgements": [f.model_dump(mode="json") for f in s.integrity
                              if f.severity == Severity.NEEDS_ACK and f.acknowledged is None],
     }
-    decision = interrupt(payload)  # nothing above this line has side effects
+    decision = interrupt(_checkpoint_safe(payload))  # nothing above this line has side effects
     if _stopped(ctx):
         return {}
     answers = [a if isinstance(a, Answer) else Answer.model_validate(a) for a in decision.get("answers", [])]
