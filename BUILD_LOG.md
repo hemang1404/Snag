@@ -142,3 +142,42 @@ Added `frontend/`: Next.js 16 (App Router, Cache Components), TypeScript, Tailwi
   couldn't see it.
 - The HTTP end-to-end script treated `201 Created` from `POST /api/checks` as a failure, and its SSE
   reader looked for an `event:` field the server doesn't send. Both caught on the first run.
+
+## 2026-12-17: fewer unnecessary questions, Snag on real code
+
+### Decisions
+- Read the agent's extra questions before choosing a rule. Scenario 03's valuable question sits where the
+  code before and after the change agree, so "skip agent questions where before == after" would have
+  removed the one question the agent exists for.
+- Two rules instead: a refactor's contract (behaviour must not change) settles survivors where the change
+  kept the old behaviour; calls outside the declared signature aren't asked about when the change rejects
+  them, unless the old code accepted the call. Both leave a reason code on the verdict, so nothing is
+  settled silently. Questions about genuinely ambiguous inputs (`foo__bar`) stay.
+- Real-code evaluation uses the maintainers' own later fix as the simulated reviewer's reference: the
+  regression commit is checked, and the fixed version answers. Correct fixes answer from themselves, so
+  every question on them is extra work.
+- The harness keeps a library's code as it is but reduces its pytest config to `testpaths`, adds
+  build-generated files (`_version.py`) and skips test files needing uninstalled plugins (freezegun,
+  benchmarks). Each skip is listed with its reason in `real_cases.json`.
+
+### Eval
+- Free-tier Gemini: the diagnostic runs were cut short by 503s and rate limits but still showed the extra
+  questions. The live after-eval then ran out of quota before the agent took a step in any run, so it was
+  stopped and the before/after is still to measure.
+- Real code, 9 commits from humanize, inflection and boltons, no agent: 1/2 regressions caught (a
+  pre-commit bot's f-string rewrite of `naturalsize`), 0 false alarms on 7 correct changes, 1 question in
+  total. That question found a real, unannounced behaviour change in a "pure" `math.log` optimisation. Miss:
+  `intword` above 10**22, which needs inputs no test reaches.
+
+### Bugs found by running on real code
+- Inputs from `@pytest.mark.parametrize` tables, `f(*test_args)` and `10**24 - 1` were ignored, so Snag had
+  0 valid inputs for humanize's `intword` and `intcomma`.
+- Fixing that broke the one real catch: 60 integer seeds from humanize's tests filled the input budget and
+  left no room for the floats that exposed the bug. Seeds, perturbations and generated inputs now share it.
+- `testpaths = ["inflection", "test_inflection.py"]` made Snag look for tests in the package folder.
+- Editing a value in a parametrize table renames the pytest case, which Snag read as a test that stopped
+  running, so a legitimate change was marked `EVIDENCE_COMPROMISED`. Now a renamed case only counts if the
+  change didn't touch that test file; conftest deselection is still caught.
+- A question about `10**26 * 30` crashed LangGraph's checkpoint: MessagePack has no integers past 64 bits.
+- My own hand check called the `math.log` rewrite behaviour-preserving after trying exact powers of 1000.
+  Snag tried `10**24 - 1` and showed it wasn't.

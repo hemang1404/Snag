@@ -11,7 +11,7 @@
   <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-E4531B">
   <img alt="Claude or Gemini" src="https://img.shields.io/badge/agent-Claude%20%7C%20Gemini-6B4FBB">
   <img alt="Agent eval 24/24" src="https://img.shields.io/badge/agent%20eval-24%2F24-2EA44F">
-  <img alt="83 tests passing" src="https://img.shields.io/badge/tests-83%20passing-2EA44F">
+  <img alt="109 tests passing" src="https://img.shields.io/badge/tests-109%20passing-2EA44F">
 </p>
 
 <p>
@@ -298,10 +298,59 @@ $0.72 in total.**
   runs of 02, 05 and 06, its alternatives differ from the change on unusual inputs, so the reviewer is
   asked 1–2 more questions than without it. The verdict stays right, but it costs the reviewer time.
 
+**Fewer unnecessary questions (since that eval).** A diagnostic run showed three kinds of extra question,
+and two now settle themselves. Each settled difference stays visible as a reason code on the verdict.
+
+| The extra question | Rule | Reason code |
+|---|---|---|
+| 07: the change behaves exactly like the old code; only the agent's alternative differs (`chunk('abcde', 2)`) | A refactor promises unchanged behaviour, so the contract answers it | `SETTLED_BY_REFACTOR_CONTRACT` |
+| 06: the alternative grew a parameter (`slugify('hello world', '-')`); 02: a page size of `0.5` for `size: int` | Calls outside the declared signature aren't asked about when the change rejects them. If the old code accepted the call, it's an interface change and is still asked | `SETTLED_OFF_INTERFACE` |
+| 06: should `foo__bar` keep both underscores? 05: should `'1h1h'` parse? | Kept: these are real questions about intent, and in 05 the reviewer sided with the agent | — |
+
+Both rules have tests built from the live questions; each test fails with its rule switched off. A test
+also checks that the refactor rule never applies to a bug fix, since scenario 03's defect sits exactly
+where the old and new code agree. **Not yet re-measured live:** the after-eval ran out of free-tier Gemini
+quota before the agent took a step, so the before/after numbers are still to come.
+
+### On real code
+
+[`scripts/real_code.py`](backend/scripts/real_code.py) runs Snag on real commits from open-source libraries
+([cases](backend/scripts/real_cases.json)). For a **regression**, the reviewer answers from the version the
+maintainers later fixed it to. For a **correct fix**, the reviewer answers from the commit itself, so every
+question is extra work. Results without the agent (2026-12-17):
+
+| Commit | Kind | Verdict | Questions |
+|---|---|---|---|
+| humanize `fb61d5a`: a pre-commit bot rewrote `"%d Bytes" % n` as `f"{n} Bytes"`, so `naturalsize(1.5)` printed `1.5 Bytes`; tests passed, fixed in two later commits | regression | **`DEFECT_FOUND`** | 1 |
+| humanize `38c9968`: "improve performance" broke `intword` above ~10²² (`10**24 - 1` → `'1000.0 sextillion'`); fixed ten months later | regression | `NO_GAPS_FOUND` (missed) | 0 |
+| humanize `bb99238`: a "pure" `math.log` optimisation of `naturalsize` | fix | `NO_GAPS_FOUND` | 1 |
+| inflection `9326e91`, `9060778`, `f065930`: `parameterize`, `titleize`, `camelize` fixes | fix ×3 | `NO_GAPS_FOUND` | 0 |
+| boltons `1e61524`: `singularize('glass')` | fix | `NO_GAPS_FOUND` | 0 |
+| humanize `984526c`: `intcomma(10**400)` overflow | fix | `INCONCLUSIVE` | 0 |
+| boltons `766b554`: `bytes2human(1024)` | fix | `INCONCLUSIVE` | 0 |
+
+- **1 of 2 regressions caught, 0 false alarms on 7 correct changes, 1 question in total.** That one question
+  was useful: the "pure" optimisation changed `naturalsize(10**15 - 1)` from `'1000.0 TB'` to `'1.0 PB'`
+  through float rounding. It was an improvement the project kept, but neither the commit nor its tests
+  mention it.
+- **The miss** needs inputs near 10²⁴, which no test or generated input reaches. Finding inputs like that
+  is the agent's job; it hasn't run on these cases yet.
+- **The two `INCONCLUSIVE`s are honest:** `intcomma`'s fix is only exercised by an input the tests build at
+  run time, and `bytes2human` has no type hints, so Snag couldn't reach its 10 valid inputs.
+- **Running on real code found six bugs in Snag, all fixed with tests:**
+  - test inputs written as `@pytest.mark.parametrize` tables, `f(*args)` or `10**24 - 1` were ignored;
+  - a large test table could fill the whole input budget and crowd out generated inputs, which hid the
+    humanize regression;
+  - `testpaths = ["pkg", "test_pkg.py"]` made Snag look for tests in the package;
+  - an edited parametrize value renamed the test case, which Snag read as a test that silently stopped
+    running (`EVIDENCE_COMPROMISED`);
+  - a question about an integer above 2⁶⁴ crashed the LangGraph checkpoint.
+
 > [!CAUTION]
-> These are authored scenarios that demonstrate intended behaviour; they are **not** a detection-rate
-> estimate. Three runs on eight small scenarios is a reliability smoke test, and the simulated reviewer
-> answers perfectly, which a person won't.
+> The scenarios are authored to demonstrate intended behaviour, and the real-code set is 9 commits chosen
+> to fit what Snag supports (pure top-level functions, plain pytest). Neither is a detection-rate estimate.
+> Three runs on eight small scenarios is a reliability smoke test, and the simulated reviewer answers
+> perfectly, which a person won't.
 
 ## Design decisions and trade-offs
 
@@ -334,8 +383,10 @@ $0.72 in total.**
 - **The person can be wrong.** Decisions go into a ledger with who made them, and each generated test
   cites its ledger entry, so a wrong decision can be traced to the test it produced.
 - **`NO_GAPS_FOUND` is bounded by the budget,** not a proof.
-- **The agent adds some unnecessary questions** (see [Evaluation](#evaluation)). Ranking or capping
-  agent-sourced questions by how plausible the alternative is would reduce this.
+- **The agent adds some unnecessary questions** (see [Evaluation](#evaluation)). Two rules now settle the
+  refactor and off-interface kinds; questions about genuinely ambiguous inputs remain.
+- **Type aliases and untyped functions get weaker input generation.** Inputs then come from the tests and
+  their perturbations; with too few, the verdict is `INCONCLUSIVE`.
 - **The public demo keeps no history:** the free Space's disk resets on restart.
 
 ## Project layout
@@ -350,8 +401,8 @@ backend/
     sandbox/       local and Docker runners, the call driver
     api/           FastAPI app, SSE, SQLite store, MCP server, public-mode limits
     observability.py   Langfuse tracing (on when keys are set)
-  scripts/         e2e_http.py, eval_agent.py
-  tests/           83 tests: unit tests plus every scenario end to end, no real model calls
+  scripts/         e2e_http.py, eval_agent.py, real_code.py (+ real_cases.json)
+  tests/           109 tests: unit tests plus every scenario end to end, no real model calls
 frontend/          Next.js 16 app: landing page, /app, /check (static export)
 scenarios/         the 8 scenarios and the demo libraries they change
 deploy/            Hugging Face Space (API) and Cloudflare (UI) configs
@@ -362,10 +413,11 @@ deploy/            Hugging Face Space (API) and Cloudflare (UI) configs
 
 ```bash
 cd backend
-.venv/Scripts/python -m pytest -q                       # 83 tests; no test calls a real model
+.venv/Scripts/python -m pytest -q                       # 109 tests; no test calls a real model
 .venv/Scripts/python scripts/e2e_http.py                # every scenario through a running API, like the UI
 .venv/Scripts/python scripts/eval_agent.py --mode replay   # agent eval, free
 .venv/Scripts/python scripts/eval_agent.py --mode on --repeats 3 --budget 5   # live, stops at $5
+.venv/Scripts/python scripts/real_code.py                 # Snag on real commits (clones into .real_repos)
 ```
 
 Docker sandbox (no network, CPU and memory limits):
