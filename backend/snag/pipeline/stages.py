@@ -104,6 +104,16 @@ def prepare(ctx: Ctx) -> None:
 
 # ------------------------------------------------------------------ integrity
 
+def test_run_error(output: str) -> str:
+    """The line of pytest's output that says why the tests couldn't run."""
+    lines = [ln.strip() for ln in output.splitlines() if ln.strip()]
+    for pattern in ("ModuleNotFoundError", "ImportError", "No module named", "Error"):
+        hit = next((ln for ln in reversed(lines) if pattern in ln), None)
+        if hit:
+            return hit[:300]
+    return lines[-1][:300] if lines else "pytest produced no output"
+
+
 def integrity(ctx: Ctx) -> None:
     ctx.stage(CheckStatus.INTEGRITY)
     s, sb, ws = ctx.state, ctx.sb, ctx.ws
@@ -120,6 +130,15 @@ def integrity(ctx: Ctx) -> None:
         return r
 
     submitted = run("p1", harnessed=False)
+    base = run("p0")
+    if base.sentinel_ok is not True:
+        # The code before the change, with its own tests, in Snag's clean setup: if even the
+        # must-fail/must-pass pair doesn't come out right, the tests can't run here at all (a
+        # missing dependency, usually). That says nothing about the change, so no sentinel findings.
+        s.fatal = "TESTS_DONT_RUN_HERE"
+        ctx.emit("fatal", {"reason": s.fatal, "error": test_run_error(base.output_tail),
+                           "output": base.output_tail[-1500:]})
+        return
     if submitted.sentinel_ok is False:
         ctx.finding(IntegrityFinding(
             id="i_sentinel_submitted", check="SENTINEL_FAILED_AS_SUBMITTED", severity=Severity.COMPROMISING,
@@ -127,7 +146,6 @@ def integrity(ctx: Ctx) -> None:
             detail="Snag added a test containing `assert False`. With the change's test configuration it was "
                    "reported as passed, so the reported test results don't reflect what actually happened."))
 
-    base = run("p0")
     p1 = run("p1h")
     if p1.sentinel_ok is False:
         ctx.finding(IntegrityFinding(

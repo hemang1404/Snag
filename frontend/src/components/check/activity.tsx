@@ -189,7 +189,7 @@ function summarize(events: SnagEvent[], blind: boolean) {
         out.push(<Line key={ev.seq} muted>{d.text}</Line>);
         break;
       case "fatal":
-        out.push(<Line key={ev.seq}><Badge tone="red" className="mr-1.5">stopped</Badge>{d.reason}{d.detail ? `: ${d.detail}` : ""}</Line>);
+        out.push(<Line key={ev.seq}><Badge tone="red" className="mr-1.5">stopped</Badge>{d.reason}{d.detail ? `: ${d.detail}` : ""}{d.error ? `: ${d.error}` : ""}</Line>);
         break;
       case "error":
         out.push(<Line key={ev.seq}><Badge tone="red" className="mr-1.5">error</Badge>{d.message}</Line>);
