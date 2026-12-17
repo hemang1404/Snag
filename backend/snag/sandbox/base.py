@@ -134,10 +134,10 @@ class DockerSandbox(Sandbox):
         subprocess.run(["docker", "rm", "-f", self.container], capture_output=True)
 
 
-def make_sandbox(kind: str | None = None, root: Path | None = None) -> Sandbox:
+def make_sandbox(kind: str | None = None, root: Path | None = None, python: str | None = None) -> Sandbox:
     kind = kind or os.environ.get("SNAG_SANDBOX", "local")
     if kind == "docker":
         return DockerSandbox(root)
     if kind == "local":
-        return LocalSandbox(root)
+        return LocalSandbox(root, python=python)
     raise ValueError(f"unknown sandbox kind: {kind}")

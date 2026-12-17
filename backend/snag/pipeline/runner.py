@@ -28,12 +28,19 @@ def resolve(request: CheckRequest) -> tuple[Path, str, str, TaskType]:
 
 def start_check(request: CheckRequest, *, check_id: str | None = None, sandbox: str | None = None,
                 emit: stages.Emit = lambda t, p: None, config: stages.Config | None = None,
-                is_cancelled=lambda: False, llm=None) -> stages.Ctx:
-    """Everything up to the questions. `llm` overrides the agent's model (tests, replay)."""
-    repo_dir, diff, task, task_type = resolve(request)
+                is_cancelled=lambda: False, llm=None, base_dir: Path | None = None,
+                python: str | None = None) -> stages.Ctx:
+    """Everything up to the questions. `llm` overrides the agent's model (tests, replay).
+
+    `base_dir` is a base version prepared outside the bundled repos (snag check --repo); `python`
+    is the interpreter that runs the project's code, for the local sandbox."""
+    if base_dir is not None:
+        repo_dir, diff, task, task_type = base_dir, request.diff, request.task_description, request.task_type
+    else:
+        repo_dir, diff, task, task_type = resolve(request)
     state = CheckState(check_id=check_id or uuid.uuid4().hex[:10], request=request,
                        task_type=task_type, task_description=task)
-    sb = make_sandbox(sandbox)
+    sb = make_sandbox(sandbox, python=python)
     ctx = stages.Ctx(state=state, sb=sb, ws=Workspace(sb), repo_dir=repo_dir, diff=diff, emit=emit,
                      config=config or stages.Config(), is_cancelled=is_cancelled)
     graph.register(ctx, llm)
