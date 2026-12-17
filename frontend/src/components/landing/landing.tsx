@@ -25,14 +25,19 @@ export default function Landing() {
   );
 }
 
-function Container({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("mx-auto w-full max-w-6xl px-5 sm:px-8", className)}>{children}</div>;
+/** Page content. `wide` is for the header and footer, which sit near the window's edges. */
+function Container({ children, className, wide }: { children: ReactNode; className?: string; wide?: boolean }) {
+  return (
+    <div className={cx("mx-auto w-full px-5 sm:px-8", wide ? "lg:px-10" : "max-w-7xl lg:px-10", className)}>
+      {children}
+    </div>
+  );
 }
 
 function Nav() {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 backdrop-blur">
-      <Container className="flex h-16 items-center justify-between gap-4">
+      <Container wide className="flex h-16 items-center justify-between gap-4">
         <Wordmark className="text-[1.7rem]" />
         <nav className="hidden items-center gap-7 text-sm text-ink-2 md:flex">
           <a href="#how" className="hover:text-ink">How it works</a>
@@ -281,22 +286,56 @@ function Scenarios() {
   );
 }
 
+const CHECK_TRANSCRIPT: { mark: string; tone: "ok" | "ask" | "bad" | "dim"; label: string; value: string }[] = [
+  { mark: "✓", tone: "ok", label: "tests trusted", value: "11 pass · sentinel fails" },
+  { mark: "✓", tone: "ok", label: "explored", value: "38 inputs · 3 alternatives" },
+  { mark: "?", tone: "ask", label: "slugify('Piñata')", value: "'pi-ata' or 'pinata'" },
+  { mark: " ", tone: "dim", label: "you chose", value: "'pinata'" },
+  { mark: "✓", tone: "ok", label: "test written", value: "passes yours · fails the change" },
+  { mark: "✕", tone: "bad", label: "verdict", value: "DEFECT_FOUND" },
+];
+
+const MARK_TONE = { ok: "text-night-string", ask: "text-accent", bad: "text-[#ff7a7a]", dim: "text-night-muted" };
+
 function ClosingCta() {
   return (
-    <section className="relative overflow-hidden border-y border-line bg-night text-night-ink">
-      <div aria-hidden className="dot-grid-night absolute inset-0" />
-      <Container className="relative py-28 text-center sm:py-36">
-        <h2 className="font-serif text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.95] tracking-[-0.02em]">
-          Before you merge, <em className="text-accent">snag it.</em>
-        </h2>
-        <p className="mx-auto mt-6 max-w-xl text-base leading-7 text-night-ink/70">
-          One minute, up to three questions, and tests you can keep.
-        </p>
-        <div className="mt-10 flex flex-wrap items-start justify-center gap-3">
-          <StartButton scenario="03_llm_alternative">Run a demo check →</StartButton>
-          <Link href="/app" className={buttonClass("secondary", "border-night-ink/25 bg-transparent text-night-ink hover:bg-night-ink/10")}>
-            Open the app
-          </Link>
+    <section className="border-t border-line">
+      <Container className="py-20 sm:py-28">
+        <div className="relative overflow-hidden rounded-[2rem] border border-line bg-night text-night-ink shadow-[0_30px_80px_-40px_rgba(0,0,0,0.45)] dark:border-line-2 dark:bg-surface">
+          <div aria-hidden className="dot-grid-night absolute inset-0 opacity-60" />
+          <div aria-hidden className="pointer-events-none absolute -right-32 -top-40 h-[28rem] w-[28rem] rounded-full bg-accent/25 blur-[110px]" />
+          <div className="relative grid items-center gap-10 p-6 sm:p-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:p-16">
+            <div>
+              <Eyebrow className="text-night-muted">Try it now</Eyebrow>
+              <h2 className="mt-5 font-serif text-[clamp(2.5rem,5.5vw,4.5rem)] leading-[0.98] tracking-[-0.02em]">
+                Before you merge, <em className="text-accent">snag it.</em>
+              </h2>
+              <p className="mt-6 max-w-md text-base leading-7 text-night-ink/70">
+                Up to three questions, tests verified both ways, and a patch you can keep. The demo runs a real
+                check on a bundled scenario.
+              </p>
+              <div className="mt-9 flex flex-wrap items-start gap-3">
+                <StartButton scenario="03_llm_alternative">Run a demo check →</StartButton>
+                <Link href="/app" className={buttonClass("secondary", "border-night-ink/25 bg-transparent text-night-ink hover:bg-night-ink/10")}>
+                  Open the app
+                </Link>
+              </div>
+            </div>
+            <figure className="rounded-2xl border border-night-ink/10 bg-black/35 p-5 font-mono text-[12.5px] leading-6 backdrop-blur-sm sm:p-6">
+              <figcaption className="mb-4 flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-night-muted">
+                <span>snag check 03</span><span>97 s</span>
+              </figcaption>
+              <ul className="space-y-2.5 sm:space-y-1.5">
+                {CHECK_TRANSCRIPT.map((row) => (
+                  <li key={row.label} className="grid grid-cols-[1.25rem_1fr] gap-x-3 sm:grid-cols-[1.25rem_minmax(0,8.75rem)_1fr]">
+                    <span className={MARK_TONE[row.tone]}>{row.mark}</span>
+                    <span className="truncate text-night-muted">{row.label}</span>
+                    <span className={cx("col-start-2 sm:col-start-auto", row.tone === "bad" ? "text-[#ff7a7a]" : "text-night-ink/90")}>{row.value}</span>
+                  </li>
+                ))}
+              </ul>
+            </figure>
+          </div>
         </div>
       </Container>
     </section>
@@ -306,7 +345,7 @@ function ClosingCta() {
 function Footer() {
   return (
     <footer>
-      <Container className="flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
+      <Container wide className="flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-baseline gap-3">
           <Wordmark />
           <span className="text-sm text-muted">catches what your tests let through.</span>

@@ -8,7 +8,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-5">
+        <div className="mx-auto flex h-14 items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
           <div className="flex items-baseline gap-3">
             <Wordmark className="text-[1.6rem]" />
             <span className="hidden font-mono text-[11px] uppercase tracking-[0.14em] text-faint sm:inline">
