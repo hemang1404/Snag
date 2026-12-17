@@ -36,12 +36,41 @@ from snag.agent.llm import provider
 from snag.human import SimulatedHuman
 from snag.models import CheckRequest
 from snag.pipeline.runner import run_check
+from snag.pipeline.stages import Config
 
 
-def run_once(sc, mode: str) -> dict:
+def _question_details(state) -> list[dict]:
+    """What each question compared, so extra questions can be told apart from useful ones."""
+    from snag.core.astutil import spec_key
+    from snag.core.compare import same
+
+    alts = {a.id: a for a in state.alternatives}
+    answers = {e.question_id: e.answer.choice for e in state.ledger}
+
+    def side(sid: str) -> str:
+        a = alts.get(sid)
+        return f"{a.source}:{a.description}" if a else sid
+
+    out = []
+    for q in state.questions:
+        keys = [spec_key(c) for c in state.inputs.get(q.function_id, [])]
+        obs = state.observations.get(q.function_id, {})
+        before_eq_after = None
+        if spec_key(q.witness) in keys and obs.get("p0") and obs.get("p1"):
+            i = keys.index(spec_key(q.witness))
+            before_eq_after = same(obs["p0"][i], obs["p1"][i])
+        out.append({"call": q.call, "kind": q.kind, "option_1": [side(q.option_1_side), q.option_1.display],
+                    "option_2": [side(q.option_2_side), q.option_2.display],
+                    "before_equals_after": before_eq_after, "cluster_size": q.cluster_size,
+                    "answer": answers.get(q.id)})
+    return out
+
+
+def run_once(sc, mode: str, agent_seconds: float | None = None) -> dict:
     os.environ["SNAG_AGENT"] = mode
     t0 = time.monotonic()
-    state, _ = run_check(CheckRequest(scenario_id=sc.id), SimulatedHuman(sc.reference_dir, sc.sim_ack))
+    cfg = Config(agent_max_seconds=agent_seconds) if agent_seconds else None
+    state, _ = run_check(CheckRequest(scenario_id=sc.id), SimulatedHuman(sc.reference_dir, sc.sim_ack), config=cfg)
     a = state.agent
     ran = a.status in ("finished", "stopped")
     verdict = state.report.verdict if state.report else None
@@ -62,6 +91,7 @@ def run_once(sc, mode: str) -> dict:
         "passed": verdict == expected and not bad_tests and state.report is not None,
         "fatal": state.fatal, "bad_tests": bad_tests,
         "questions": len(state.questions), "kept_tests": sum(t.kept for t in state.tests),
+        "question_details": _question_details(state),
         "agent": {
             "status": a.status, "reason": a.reason, "model": a.model, "steps": a.steps, "tokens": a.tokens,
             "cost_usd": round(a.cost_usd, 4), "inputs_added": a.inputs_added,
@@ -84,6 +114,8 @@ def main() -> int:
     ap.add_argument("--price", help="Gemini price, '<input>,<output>' USD per million tokens (sets AGENT_PRICE)")
     ap.add_argument("--list-gemini-models", action="store_true", help="list the Gemini models your key can call")
     ap.add_argument("--out", default="eval_results", help="folder for the JSON results")
+    ap.add_argument("--agent-seconds", type=float, help="agent wall-clock limit (default 300); raise it for rate-limited free-tier keys, the step and cost limits are unchanged")
+    ap.add_argument("--retries", type=int, help="model call attempts on rate limits and server errors (sets AGENT_RETRIES)")
     args = ap.parse_args()
 
     try:
@@ -95,6 +127,8 @@ def main() -> int:
         os.environ["AGENT_MODEL"] = args.model
     if args.price:
         os.environ["AGENT_PRICE"] = args.price
+    if args.retries:
+        os.environ["AGENT_RETRIES"] = str(args.retries)
 
     if args.list_gemini_models:
         from snag.agent.gemini import list_models
@@ -124,7 +158,7 @@ def main() -> int:
             if args.mode == "on" and spent >= args.budget:
                 skipped.append(f"{sc.id}#{i + 1}")
                 continue
-            r = run_once(sc, args.mode)
+            r = run_once(sc, args.mode, args.agent_seconds)
             r["run"] = i + 1
             r["baseline_verdict"] = base["verdict"]
             r["baseline_questions"] = base["questions"]

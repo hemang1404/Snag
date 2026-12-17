@@ -72,7 +72,9 @@ class GeminiLLM:
             from google import genai
             client = genai.Client(http_options=types.HttpOptions(
                 timeout=180_000,
-                retry_options=types.HttpRetryOptions(attempts=4, initial_delay=2.0, max_delay=30.0)))
+                retry_options=types.HttpRetryOptions(
+                    # free-tier keys hit per-minute limits: AGENT_RETRIES=8 waits out a full minute
+                    attempts=int(os.environ.get("AGENT_RETRIES") or 4), initial_delay=2.0, max_delay=30.0)))
         self.client = client
 
     # ---------------------------------------------------------------- request
