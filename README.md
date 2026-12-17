@@ -11,7 +11,7 @@
   <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-E4531B">
   <img alt="Claude or Gemini" src="https://img.shields.io/badge/agent-Claude%20%7C%20Gemini-6B4FBB">
   <img alt="Agent eval 24/24" src="https://img.shields.io/badge/agent%20eval-24%2F24-2EA44F">
-  <img alt="109 tests passing" src="https://img.shields.io/badge/tests-109%20passing-2EA44F">
+  <img alt="110 tests passing" src="https://img.shields.io/badge/tests-110%20passing-2EA44F">
 </p>
 
 <p>
@@ -208,6 +208,16 @@ Claude and Gemini sit behind one small interface; [`snag/agent/gemini.py`](backe
 translates tool calls and results, and sends each model turn back exactly as received so Gemini's thought
 signatures survive.
 
+**Tracing.** With Langfuse keys set, each check is one trace named after its scenario, even though the
+human pause splits it into two graph runs. Every stage records what it found (input counts, integrity
+findings, questions, the verdict), the agent appears with each tool call nested under it, and each model
+call is a generation with tokens and cost. Below, scenario 03: the agent's `propose_alternative` call
+writing the Unicode-normalisation version.
+
+<p align="center">
+  <img src="docs/assets/langfuse-trace.png" alt="Langfuse trace of a Snag check: the pipeline stages, the investigator agent's tool calls, and its proposed alternative" width="640">
+</p>
+
 ## Use it from Claude Code (MCP)
 
 The API server also serves an MCP endpoint at `/mcp` (streamable HTTP):
@@ -402,7 +412,7 @@ backend/
     api/           FastAPI app, SSE, SQLite store, MCP server, public-mode limits
     observability.py   Langfuse tracing (on when keys are set)
   scripts/         e2e_http.py, eval_agent.py, real_code.py (+ real_cases.json)
-  tests/           109 tests: unit tests plus every scenario end to end, no real model calls
+  tests/           110 tests: unit tests plus every scenario end to end, no real model calls
 frontend/          Next.js 16 app: landing page, /app, /check (static export)
 scenarios/         the 8 scenarios and the demo libraries they change
 deploy/            Hugging Face Space (API) and Cloudflare (UI) configs
@@ -413,7 +423,7 @@ deploy/            Hugging Face Space (API) and Cloudflare (UI) configs
 
 ```bash
 cd backend
-.venv/Scripts/python -m pytest -q                       # 109 tests; no test calls a real model
+.venv/Scripts/python -m pytest -q                       # 110 tests; no test calls a real model
 .venv/Scripts/python scripts/e2e_http.py                # every scenario through a running API, like the UI
 .venv/Scripts/python scripts/eval_agent.py --mode replay   # agent eval, free
 .venv/Scripts/python scripts/eval_agent.py --mode on --repeats 3 --budget 5   # live, stops at $5
@@ -427,8 +437,9 @@ docker build -t snag-sandbox:latest backend/snag/sandbox
 .venv/Scripts/python -m snag.cli check 01_regression --sandbox docker
 ```
 
-Langfuse tracing turns on when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set: each check is a
-trace, with a span per stage, a generation per model call (tokens and cost) and a span per tool call.
+Langfuse tracing turns on when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set (plus
+`LANGFUSE_BASE_URL` for the US region). An **Application** key is enough: Snag only sends traces. Each check
+is one trace, with a span per stage, a generation per model call (tokens and cost) and a span per tool call.
 
 </details>
 
