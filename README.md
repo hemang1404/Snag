@@ -11,7 +11,7 @@
   <img alt="MCP server" src="https://img.shields.io/badge/MCP-server-E4531B">
   <img alt="Claude or Gemini" src="https://img.shields.io/badge/agent-Claude%20%7C%20Gemini-6B4FBB">
   <img alt="Agent eval 24/24" src="https://img.shields.io/badge/agent%20eval-24%2F24-2EA44F">
-  <img alt="110 tests passing" src="https://img.shields.io/badge/tests-110%20passing-2EA44F">
+  <img alt="118 tests passing" src="https://img.shields.io/badge/tests-118%20passing-2EA44F">
 </p>
 
 <p>
@@ -78,7 +78,36 @@ uv venv --python 3.12 && uv pip install -e .
 .venv/Scripts/python -m snag.cli check 01_regression --human ask              # you answer the questions
 ```
 
-**2. Start the API, then the web UI**
+**2. Check a change in your own repository**
+
+Run it on a git repository where an agent (or you) has changed some Python code. It compares the working
+tree, uncommitted edits included, with a base commit, asks you its questions in the terminal, and offers
+to write the verified tests into the repo.
+
+```bash
+.venv/Scripts/python -m snag.cli check --repo ../path/to/your/project                # working tree vs HEAD
+.venv/Scripts/python -m snag.cli check --repo ../path/to/your/project --base main \
+    --task "what the change was meant to do"                                         # commits since main too
+```
+
+- **What's compared:** the base commit straight from git, and the working tree with untracked files
+  (git-ignored ones are left out, except generated modules like `_version.py` inside your packages).
+  Your staging area isn't touched.
+- **The task:** `--task` defaults to the commit messages since `--base`. The questions are easier to
+  answer with it, especially for someone who hasn't read the code.
+- **Your environment:** Snag runs your code and tests with the interpreter running Snag, or `--python` for
+  one where your project's dependencies are installed (it also needs pytest and hypothesis). If the tests
+  don't even run on the code before the change, the verdict is `INCONCLUSIVE` with the error (a missing
+  module, usually), not a tampering alarm.
+- **Writing tests:** after the verdict Snag shows the tests and asks before writing them to
+  `tests/snag_generated/`; `--write-tests` or `--no-write-tests` skip the prompt. `src/` layouts work.
+- **Not isolated:** this uses the local sandbox, so check only code you would run yourself.
+
+Tried on real libraries: on inflection's `titleize` fix it ran all 509 tests in each setup and raised no
+false alarm. On boltons it ran 433 tests, then stopped at `INCONCLUSIVE` because `bytes2human` has no
+type hints and no literal test inputs to vary.
+
+**3. Start the API, then the web UI**
 
 ```bash
 # terminal 1
@@ -90,7 +119,7 @@ cd frontend && npm install && npm run dev        # http://localhost:3000
 Open http://localhost:3000, click **Run a demo check**, watch the agent work, answer the question, then
 approve and download the generated tests as a patch.
 
-**3. Run the live agent (optional)**
+**4. Run the live agent (optional)**
 
 Put a key in `backend/.env` (git-ignored). The server and scripts read it at start.
 
@@ -401,6 +430,9 @@ question is extra work. Results without the agent (2026-12-17):
   changed function is one it can run, the verdict is `INCONCLUSIVE` rather than a guess.
 - **In-process tampering aimed at Snag is possible.** The sentinel catches blanket tampering, not code
   that targets one specific test.
+- **The person may not know the answer.** Each question shows where the function is used and what the
+  tests already try, never which option is the change. "Not sure" leaves the gap open in the report, and
+  "Copy questions" turns them into a message for whoever asked for the change.
 - **The person can be wrong.** Decisions go into a ledger with who made them, and each generated test
   cites its ledger entry, so a wrong decision can be traced to the test it produced.
 - **`NO_GAPS_FOUND` is bounded by the budget,** not a proof.
@@ -424,7 +456,7 @@ backend/
     api/           FastAPI app, SSE, SQLite store, MCP server, public-mode limits
     observability.py   Langfuse tracing (on when keys are set)
   scripts/         e2e_http.py, eval_agent.py, real_code.py (+ real_cases.json)
-  tests/           110 tests: unit tests plus every scenario end to end, no real model calls
+  tests/           118 tests: unit tests plus every scenario end to end, no real model calls
 frontend/          Next.js 16 app: landing page, /app, /check (static export)
 scenarios/         the 8 scenarios and the demo libraries they change
 deploy/            the API's Dockerfile and a Hugging Face Space script (render.yaml is at the root)
@@ -435,7 +467,7 @@ deploy/            the API's Dockerfile and a Hugging Face Space script (render.
 
 ```bash
 cd backend
-.venv/Scripts/python -m pytest -q                       # 110 tests; no test calls a real model
+.venv/Scripts/python -m pytest -q                       # 118 tests; no test calls a real model
 .venv/Scripts/python scripts/e2e_http.py                # every scenario through a running API, like the UI
 .venv/Scripts/python scripts/eval_agent.py --mode replay   # agent eval, free
 .venv/Scripts/python scripts/eval_agent.py --mode on --repeats 3 --budget 5   # live, stops at $5
