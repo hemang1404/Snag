@@ -337,7 +337,7 @@ question is extra work. Results without the agent (2026-12-17):
   is the agent's job; it hasn't run on these cases yet.
 - **The two `INCONCLUSIVE`s are honest:** `intcomma`'s fix is only exercised by an input the tests build at
   run time, and `bytes2human` has no type hints, so Snag couldn't reach its 10 valid inputs.
-- **Running on real code found six bugs in Snag, all fixed with tests:**
+- **Running on real code found five bugs in Snag, all fixed with tests:**
   - test inputs written as `@pytest.mark.parametrize` tables, `f(*args)` or `10**24 - 1` were ignored;
   - a large test table could fill the whole input budget and crowd out generated inputs, which hid the
     humanize regression;
