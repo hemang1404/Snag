@@ -1,0 +1,28 @@
+# Keeps the free Render API awake during the day, so a visitor doesn't wait a minute for it to start.
+# Render sleeps a free service after 15 minutes without requests, so this pings every 10 minutes
+# (GitHub often starts scheduled runs late). It pauses from 03:00 to 09:00 India time (21:30-03:30
+# UTC), which keeps the month's usage near 560 of the 750 free hours.
+# Set the repository variable SNAG_API_URL (Settings -> Secrets and variables -> Actions -> Variables).
+name: Keep the demo API awake
+
+on:
+  schedule:
+    - cron: "30,40,50 3 * * *"  # 09:00-09:20 IST
+    - cron: "*/10 4-20 * * *"   # 09:30-02:20 IST
+    - cron: "0,10,20 21 * * *"  # 02:30-02:50 IST
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the health endpoint
+        env:
+          API_URL: ${{ vars.SNAG_API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then echo "SNAG_API_URL is not set; nothing to ping."; exit 0; fi
+          # A sleeping service takes about a minute to start; give it two.
+          curl -fsS --max-time 120 "$API_URL/api/health" && echo

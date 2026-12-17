@@ -1,5 +1,6 @@
-# The Snag API for a Hugging Face Docker Space (also runs on any Docker host).
-# Build context: the repository root.  docker build -f deploy/huggingface/Dockerfile .
+# The Snag API container, for Render (render.yaml) or any Docker host; it also suits a Hugging Face
+# Docker Space, though those now need a PRO plan. Build context: the repository root.
+#   docker build -f deploy/huggingface/Dockerfile .
 FROM python:3.12-slim
 
 # git applies the change being checked (git apply).

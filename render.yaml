@@ -1,0 +1,22 @@
+# The Snag API on Render's free plan (a Blueprint: render.com -> New -> Blueprint -> this repository).
+# Free web services sleep after 15 minutes without traffic; .github/workflows/keep-awake.yml pings it
+# during the day. History resets on every restart: free services have no persistent disk.
+services:
+  - type: web
+    name: snag-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/huggingface/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      # The web UI's address, for CORS and the review links the API returns.
+      - key: SNAG_CORS_ORIGINS
+        value: https://snag.hemangsharrma.workers.dev
+      - key: SNAG_PUBLIC_URL
+        value: https://snag.hemangsharrma.workers.dev
+      # 0.1 CPU: one check at a time, the rest queue.
+      - key: SNAG_MAX_CONCURRENT
+        value: "1"
