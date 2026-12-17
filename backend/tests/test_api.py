@@ -137,3 +137,19 @@ def test_finished_checks_survive_a_restart(tmp_path):
 def test_mcp_start_check_rejects_bad_requests(args):
     with client() as c:
         assert "error" in mcp_tool(c, "start_check", args)
+
+
+def test_every_stage_summary_is_small_and_serialisable():
+    """The trace view shows these; they must never fail or balloon."""
+    import json
+
+    from snag import scenarios
+    from snag.human import SimulatedHuman
+    from snag.models import CheckRequest
+    from snag.pipeline import graph, runner
+    sc = scenarios.load("01_regression")
+    state, _ = runner.run_check(CheckRequest(scenario_id=sc.id), SimulatedHuman(sc.reference_dir, sc.sim_ack))
+    for name in ["prepare", "integrity", "floor", "explore", "cluster", "compile", "report"]:
+        out = graph._stage_summary(name, state)
+        assert out and len(json.dumps(out)) < 2000, name
+    assert graph._stage_summary("report", state)["verdict"] == "DEFECT_FOUND"

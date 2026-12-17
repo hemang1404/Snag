@@ -34,12 +34,18 @@ def client() -> Any:
 
 
 @contextmanager
-def check_trace(check_id: str) -> Iterator[None]:
-    """Route spans opened inside this block to the check's trace."""
+def check_trace(check_id: str, name: str | None = None, tags: list[str] | None = None,
+                metadata: dict[str, str] | None = None) -> Iterator[None]:
+    """Route spans opened inside this block to the check's trace, named and tagged."""
     lf = client()
     token = _trace_id.set(lf.create_trace_id(seed=check_id) if lf else None)
     try:
-        yield
+        if lf is None:
+            yield
+        else:
+            from langfuse import propagate_attributes
+            with propagate_attributes(trace_name=name, session_id=check_id, tags=tags, metadata=metadata):
+                yield
     finally:
         _trace_id.reset(token)
         if lf:

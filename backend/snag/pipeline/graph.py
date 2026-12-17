@@ -56,9 +56,14 @@ def _node(name: str, fn: Callable[[stages.Ctx], None]):
         ctx = _CTX[state["check_id"]]
         if _stopped(ctx):
             return {}
-        with observability.span(name, as_type="chain"):
+        with observability.span(name, as_type="chain") as obs:
             try:
                 fn(ctx)
+                if observability.enabled():
+                    try:
+                        obs.update(output=_stage_summary(name, ctx.state))
+                    except Exception:  # noqa: BLE001, S110 - tracing must never break a check
+                        pass
             except WorkspaceError as e:
                 ctx.state.fatal = e.code
                 ctx.emit("fatal", {"reason": e.code, "detail": e.detail})
@@ -193,13 +198,47 @@ def build(checkpointer=None):
 GRAPH = build()
 
 
+def _stage_summary(name: str, s) -> dict:
+    """What a stage found, small enough to read at a glance in the trace view."""
+    if name == "prepare":
+        return {"task_type": s.task_type.value,
+                "functions": [f.qualname + ("" if f.supported else " (unsupported)") for f in s.functions]}
+    if name == "integrity":
+        return {"findings": [f"{f.check} ({f.severity.value})" for f in s.integrity],
+                "fix_exercising_tests": len(s.fix_exercising_tests)}
+    if name == "floor":
+        return {"inputs": {fid.split("::", 1)[-1]: len(v) for fid, v in s.inputs.items()},
+                "alternatives": len(s.alternatives)}
+    if name == "explore":
+        a = s.agent
+        return {"agent": a.status, "reason": a.reason, "steps": a.steps,
+                "cost_usd": round(a.cost_usd, 4), "inputs_added": a.inputs_added,
+                "alternatives_from_agent": sum(x.source == "llm" for x in s.alternatives)}
+    if name == "cluster":
+        return {"differences": len(s.differences), "pinned": sum(d.pinned for d in s.differences),
+                "questions": [q.call for q in s.questions] if s.questions else []}
+    if name == "compile":
+        return {"tests_kept": sum(t.kept for t in s.tests), "tests_dropped": sum(not t.kept for t in s.tests)}
+    if name == "report" and s.report:
+        return {"verdict": s.report.verdict.value, "reason_codes": s.report.reason_codes}
+    return {}
+
+
+def _trace_attrs(check_id: str) -> dict:
+    ctx = _CTX.get(check_id)
+    req = ctx.state.request if ctx else None
+    label = (req.scenario_id or req.repo_id or "custom") if req else "check"
+    return {"name": f"check {label}", "tags": [label],
+            "metadata": {"agent": "on" if check_id in _AGENT_LLM else "off"}}
+
+
 def _config(check_id: str) -> dict:
     return {"configurable": {"thread_id": check_id}}
 
 
 def start(check_id: str) -> None:
     """Run until the human step or the end."""
-    with observability.check_trace(check_id):
+    with observability.check_trace(check_id, **_trace_attrs(check_id)):
         GRAPH.invoke({"check_id": check_id}, _config(check_id))
 
 
@@ -208,5 +247,5 @@ def waiting(check_id: str) -> bool:
 
 
 def resume(check_id: str, answers: list, acks: dict[str, bool], actor: str) -> None:
-    with observability.check_trace(check_id):
+    with observability.check_trace(check_id, **_trace_attrs(check_id)):
         GRAPH.invoke(Command(resume={"answers": answers, "acks": acks, "actor": actor}), _config(check_id))
