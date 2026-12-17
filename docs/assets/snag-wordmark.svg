@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 90" width="580" height="90">
+  <style>
+    .snag-letter {
+      fill: none;
+      stroke: #181926;
+      stroke-width: 2.4;
+      stroke-linecap: butt;
+      stroke-linejoin: round;
+    }
+    .snag-dot { fill: #e4531b; }
+    @media (prefers-color-scheme: dark) {
+      .snag-letter { stroke: #e5e7ef; }
+      .snag-dot { fill: #ff7a45; }
+    }
+  </style>
+  <g id="snag-wordmark" transform="translate(50, 13)">
+    <!-- S (width 70, height 64): two stacked bowls, open at opposite ends -->
+    <g transform="translate(0, 0)">
+      <path d="M 66 0 H 20 Q 0 0 0 16 Q 0 32 20 32 H 50 Q 70 32 70 48 Q 70 64 50 64 H 4" class="snag-letter"/>
+    </g>
+
+    <!-- N (width 68, height 64): one continuous stroke, with foot serifs -->
+    <g transform="translate(125, 0)">
+      <path d="M 0 64 V 0 L 68 64 V 0" class="snag-letter"/>
+      <path d="M -7 64 H 7 M 61 0 H 75" class="snag-letter"/>
+    </g>
+
+    <!-- A (width 70, height 64) -->
+    <g transform="translate(250, 0)">
+      <path d="M 0 64 V 20 Q 0 0 20 0 H 50 Q 70 0 70 20 V 64" class="snag-letter"/>
+      <path d="M 0 36 H 70" class="snag-letter"/>
+      <path d="M -7 64 H 7 M 63 64 H 77" class="snag-letter"/>
+    </g>
+
+    <!-- G (width 70, height 64) -->
+    <g transform="translate(375, 0)">
+      <path d="M 64 0 H 20 Q 0 0 0 20 V 44 Q 0 64 20 64 H 50 Q 70 64 70 44 V 34 H 42" class="snag-letter"/>
+    </g>
+
+    <!-- the accent dot -->
+    <circle cx="465" cy="59" r="5" class="snag-dot"/>
+  </g>
+</svg>
